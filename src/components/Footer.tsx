@@ -174,7 +174,7 @@ export default function Footer() {
           <p className="mt-2 md:mt-0 flex items-center gap-1">
             Messaging and design by{" "}
             <a 
-              href="https://chinemeremking.netlify.app" 
+              href="https://crbvx.netlify.app" 
               target="_blank" 
               rel="noopener noreferrer" 
               className="font-serif text-[#E85B45] font-bold text-sm tracking-tight hover:underline"
