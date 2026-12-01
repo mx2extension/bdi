@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 
-export const metadata: Metadata = { title: "About BDI" };
+export const metadata: Metadata = { title: "About BDI | ELI7 Foundation" };
 
 const investmentSectors = [
   "Agriculture", "Technology", "Manufacturing", "Education", "Tourism",
@@ -92,7 +92,7 @@ export default function AboutBDI() {
             <span className="block text-accent text-xs font-semibold uppercase tracking-widest mb-4">Our Mandate</span>
             <h2 className="font-serif text-4xl text-gray-900 mb-6">Driving Bauchi Towards a Prosperous Future</h2>
             <p className="text-gray-600 mb-6 leading-relaxed">
-              The Bauchi State Development Initiative (BDI) is a long-term development initiative established under MX2 Extension ENT. with a clear mission: to unlock the full economic, social, technological, and human potential of Bauchi State.
+              The Bauchi State Development Initiative (BDI) is an initiative led by Extend Love Initiative Humanitarian Foundation (ELI7 Foundation), with strategic, digital, and implementation support from MX2 Extension ENT. Its purpose is to help unlock the economic, social, technological, and human potential of Bauchi State.
             </p>
             <p className="text-gray-600 mb-6 leading-relaxed">
               We believe Bauchi possesses the resources, talent, strategic location, and opportunities required to become one of Africa&apos;s leading centres for investment, innovation, entrepreneurship, education, and sustainable development.
@@ -102,7 +102,7 @@ export default function AboutBDI() {
             </p>
           </div>
           <div className="reveal-on-scroll relative h-[500px]" style={{ transitionDelay: "200ms" }}>
-            <Image src="https://res.cloudinary.com/drnrbfltr/image/upload/v1784635990/83a2bae1-5748-4734-99b7-a4462440607f.png" alt="BDI Team" fill className="object-cover" />
+            <Image src="https://res.cloudinary.com/drnrbfltr/image/upload/v1796099504/4c636da5-5861-4b0e-8caa-f6b376e0742a.png" alt="BDI Team" fill className="object-cover" />
             <div className="absolute -bottom-5 -right-5 w-full h-full border border-accent -z-10"></div>
           </div>
         </div>
@@ -286,7 +286,7 @@ export default function AboutBDI() {
             <span className="text-accent text-xs font-semibold uppercase tracking-widest">Innovation</span>
             <h2 className="font-serif text-3xl text-gray-900 mt-3 mb-6">Economic Growth Through Innovation</h2>
             <p className="text-gray-600 leading-relaxed mb-6">BDI believes that technology plays a major role in modern development. For this reason, we support and promote digital platforms that solve real problems, create employment, and stimulate economic activity.</p>
-            <p className="text-gray-600 leading-relaxed mb-6">Among these initiatives is <span className="font-semibold text-gray-900">FindOne Campus</span>, a platform developed under MX2 Extension ENT. that connects students, graduates, job seekers, professionals, employers, and service providers.</p>
+            <p className="text-gray-600 leading-relaxed mb-6">One of the digital platforms connected to this wider development ecosystem is <span className="font-semibold text-gray-900">FindOne Campus</span>, developed by MX2 Extension ENT. It connects students, graduates, job seekers, professionals, employers, and service providers.</p>
             <p className="text-gray-500 text-sm leading-relaxed">The platform contributes to workforce development while helping businesses discover qualified talent.</p>
           </div>
           <div className="reveal-on-scroll bg-gray-50 p-8 lg:p-10 border border-gray-100" style={{ transitionDelay: "150ms" }}>
@@ -334,7 +334,7 @@ export default function AboutBDI() {
               <span className="text-accent text-xs font-semibold uppercase tracking-widest">Social Impact</span>
               <h2 className="font-serif text-3xl text-gray-900 mt-3 mb-6">Community Development</h2>
               <p className="text-gray-600 leading-relaxed mb-6">Development goes beyond infrastructure and investment. It also means improving lives.</p>
-              <p className="text-gray-600 leading-relaxed mb-6">Through <span className="font-semibold text-gray-900">Extend Love Initiative Foundation</span>, another initiative under MX2 Extension ENT., we carry out humanitarian and community development programmes aimed at supporting vulnerable communities and promoting social impact.</p>
+              <p className="text-gray-600 leading-relaxed mb-6">Through <span className="font-semibold text-gray-900">Extend Love Initiative Foundation (ELI7 Foundation)</span>, we lead humanitarian and community development programmes that support underserved and vulnerable communities, advance inclusion, and create meaningful social impact.</p>
               <p className="text-gray-500 text-sm leading-relaxed">Our outreach efforts have already begun within Bauchi State, reflecting our belief that lasting development must include compassion, inclusion, and community service.</p>
             </div>
             <div className="bg-primary p-8 flex flex-col justify-center">
@@ -361,9 +361,9 @@ export default function AboutBDI() {
       <section className="bg-gray-50">
         <div className="container mx-auto px-6 py-20">
           <div className="reveal-on-scroll text-center mb-12">
-            <span className="text-accent text-xs font-semibold uppercase tracking-widest">MX2 Extension ENT.</span>
+            <span className="text-accent text-xs font-semibold uppercase tracking-widest">ELI7 FOUNDATION &amp; MX2</span>
             <h2 className="font-serif text-3xl text-gray-900 mt-3 mb-4">Our Ecosystem</h2>
-            <p className="text-gray-500 max-w-2xl mx-auto leading-relaxed">BDI operates within the broader ecosystem of MX2 Extension ENT., an organisation committed to building innovative solutions that create lasting value.</p>
+            <p className="text-gray-500 max-w-2xl mx-auto leading-relaxed">ELI7 Foundation is the primary organisation driving the humanitarian and community-development work reflected in this initiative. MX2 Extension ENT. contributes complementary strategic, entrepreneurial, and digital capabilities that can support the development and delivery of selected projects. The organisations have distinct roles and work in a complementary way; BDI should be understood as an initiative led by ELI7 Foundation, not as an organisation owned or governed by MX2 Extension ENT.</p>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 max-w-4xl mx-auto">
@@ -374,7 +374,7 @@ export default function AboutBDI() {
             ))}
           </div>
 
-          <p className="reveal-on-scroll text-center text-gray-500 text-sm mt-8 leading-relaxed">Each initiative contributes toward the shared objective of accelerating the development of Bauchi State.</p>
+          <p className="reveal-on-scroll text-center text-gray-500 text-sm mt-8 leading-relaxed">Together, ELI7 Foundation and MX2 Extension ENT. can contribute complementary strengths toward sustainable development, opportunity creation, and community impact in Bauchi State.</p>
         </div>
       </section>
 
