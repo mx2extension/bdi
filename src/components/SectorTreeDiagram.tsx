@@ -1,9 +1,25 @@
+
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
-import { ArrowRight } from "lucide-react";
-import { useEffect, useState, useRef, useCallback } from "react";
+
+import {
+  ArrowRight,
+  Sprout,
+  Pickaxe,
+  Mountain,
+  Zap,
+  Construction,
+  Building2,
+  Factory,
+  Lightbulb,
+  ChartNoAxesCombined,
+  MapPin,
+} from "lucide-react";
+
+// ======================================================
+// SECTOR TYPES
+// ======================================================
 
 interface Sector {
   id: string;
@@ -12,284 +28,839 @@ interface Sector {
   short_description: string;
 }
 
-interface Point {
-  x: number;
-  y: number;
-}
+// ======================================================
+// SECTOR ICONS
+// ======================================================
 
-function cubicBezier(t: number, p0: Point, p1: Point, p2: Point, p3: Point): Point {
-  const mt = 1 - t;
-  return {
-    x: mt * mt * mt * p0.x + 3 * mt * mt * t * p1.x + 3 * mt * t * t * p2.x + t * t * t * p3.x,
-    y: mt * mt * mt * p0.y + 3 * mt * mt * t * p1.y + 3 * mt * t * t * p2.y + t * t * t * p3.y,
-  };
-}
+function getSectorIcon(sector: Sector) {
+  const name =
+    `${sector.slug} ${sector.title}`.toLowerCase();
 
-export default function SectorTreeDiagram({ sectors = [] }: { sectors: Sector[] }) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [svgWidth, setSvgWidth] = useState(1100);
-  const [isReady, setIsReady] = useState(false);
-
-  const handleResize = useCallback(() => {
-    if (containerRef.current) {
-      setSvgWidth(containerRef.current.clientWidth || 1100);
-    }
-  }, []);
-
-  useEffect(() => {
-    handleResize();
-    window.addEventListener("resize", handleResize);
-    const timer = setTimeout(() => setIsReady(true), 100);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener("resize", handleResize);
-    };
-  }, [handleResize]);
-
-  // Handle empty state gracefully so it doesn't blow up in height
-  if (!sectors || sectors.length === 0) {
-    return null;
+  if (name.includes("agricultur")) {
+    return Sprout;
   }
 
-  const W = svgWidth;
-  const p0: Point = { x: W * 0.02, y: W * 0.08 };
-  const p1: Point = { x: W * 0.28, y: W * 0.18 };
-  const p2: Point = { x: W * 0.72, y: W * 0.18 };
-  const p3: Point = { x: W * 0.98, y: W * 0.08 };
-
-  const arcPath = `M ${p0.x} ${p0.y} C ${p1.x} ${p1.y}, ${p2.x} ${p2.y}, ${p3.x} ${p3.y}`;
-
-  const N = sectors.length;
-  const cardPoints: Point[] = sectors.map((_, i) => {
-    const t = N === 1 ? 0.5 : 0.08 + 0.84 * (i / (N - 1));
-    return cubicBezier(t, p0, p1, p2, p3);
-  });
-
-  const dotPoints: Point[] = [];
-  for (let i = 0; i < N - 1; i++) {
-    const tA = 0.08 + 0.84 * (i / (N - 1));
-    const tB = 0.08 + 0.84 * ((i + 1) / (N - 1));
-    const tMid = (tA + tB) / 2;
-    dotPoints.push(cubicBezier(tMid, p0, p1, p2, p3));
+  if (
+    name.includes("mineral") ||
+    name.includes("mining")
+  ) {
+    return Pickaxe;
   }
 
-  const maxY = Math.max(...cardPoints.map((p) => p.y));
-  const svgH = maxY + 200; // Keep tight padding below cards
+  if (
+    name.includes("tourism") ||
+    name.includes("hospitality")
+  ) {
+    return Mountain;
+  }
+
+  if (
+    name.includes("energy") ||
+    name.includes("power")
+  ) {
+    return Zap;
+  }
+
+  if (
+    name.includes("infrastructure") ||
+    name.includes("transport")
+  ) {
+    return Construction;
+  }
+
+  if (
+    name.includes("manufacturing") ||
+    name.includes("industrial")
+  ) {
+    return Factory;
+  }
+
+  if (
+    name.includes("innovation") ||
+    name.includes("technology")
+  ) {
+    return Lightbulb;
+  }
+
+  if (
+    name.includes("business") ||
+    name.includes("enterprise")
+  ) {
+    return Building2;
+  }
+
+  return ChartNoAxesCombined;
+}
+
+// ======================================================
+// STRATEGIC ECONOMIC SECTOR TREE
+// ======================================================
+
+export default function SectorTreeDiagram({
+  sectors = [],
+}: {
+  sectors: Sector[];
+}) {
+  if (!sectors.length) return null;
 
   return (
-    <section className="bg-primary-dark py-16 relative overflow-hidden">
-      {/* Background Image Layer with Opacity */}
-      <div className="absolute inset-0 z-0">
-        <Image
-          src="https://res.cloudinary.com/drnrbfltr/image/upload/v1783840785/file_skcq8t.jpg"
-          alt="Investment Landscape Background"
-          fill
-          className="object-cover opacity-100"
-          unoptimized
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-primary-dark via-primary-dark/95 to-primary-dark" />
-      </div>
+    <section
+      id="economic-sectors"
+      className="bdi-sector-tree"
+      aria-labelledby="bdi-sector-heading"
+    >
+      <div className="tree-container">
 
-      {/* Ambient */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center_top,rgba(212,175,55,0.06)_0%,transparent_55%)] pointer-events-none relative z-10" />
+        {/* SECTION INTRODUCTION */}
 
-      <div className="container mx-auto px-6 relative z-20">
-        {/* Header */}
-        <div className="text-center mb-6">
-          <span className="block text-accent text-xs font-semibold uppercase tracking-[0.2em] mb-2">
-            Investment Landscape
+        <div className="tree-heading">
+          <span className="tree-eyebrow">
+            Investment & Economic Development
           </span>
-          <h2 className="font-serif text-3xl mb-2 text-white">Strategic Growth Sectors</h2>
-          <div className="w-10 h-px bg-accent mx-auto" />
+
+          <h2 id="bdi-sector-heading">
+            Bauchi&apos;s economic potential
+          </h2>
+
+          <p>
+            Explore the strategic sectors shaping
+            economic diversification, investment,
+            enterprise and sustainable development
+            across Bauchi State.
+          </p>
         </div>
 
-        {/* ══════ DESKTOP ARC DIAGRAM ══════ */}
-        <div className="hidden lg:block">
-          <div
-            ref={containerRef}
-            className="relative mx-auto max-w-6xl w-full"
-            style={{ height: svgH }}
+        {/* CENTRAL BDI NODE */}
+
+        <div className="tree-root-wrapper">
+          <Link
+            href="/about/bdi"
+            className="tree-root"
           >
-            {/* ── SVG Arc Layer ── */}
-            <svg
-              className="absolute top-0 left-0 pointer-events-none"
-              width={W}
-              height={svgH}
-              fill="none"
+            <ChartNoAxesCombined
+              size={26}
+              strokeWidth={1.5}
               aria-hidden="true"
-            >
-              <defs>
-                <linearGradient id="arcGrad" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stopColor="#d4af37" stopOpacity="0.06" />
-                  <stop offset="25%" stopColor="#d4af37" stopOpacity="0.45" />
-                  <stop offset="50%" stopColor="#d4af37" stopOpacity="0.55" />
-                  <stop offset="75%" stopColor="#d4af37" stopOpacity="0.45" />
-                  <stop offset="100%" stopColor="#d4af37" stopOpacity="0.06" />
-                </linearGradient>
-                <linearGradient id="arcGradV" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#d4af37" stopOpacity="0.15" />
-                  <stop offset="100%" stopColor="#d4af37" stopOpacity="0.05" />
-                </linearGradient>
-                <filter id="arcGlow">
-                  <feGaussianBlur stdDeviation="6" result="b" />
-                  <feMerge>
-                    <feMergeNode in="b" />
-                    <feMergeNode in="SourceGraphic" />
-                  </feMerge>
-                </filter>
-              </defs>
+            />
 
-              <path
-                d={arcPath}
-                stroke="#d4af37"
-                strokeWidth="12"
-                strokeOpacity="0.04"
-                filter="url(#arcGlow)"
-                pathLength="1"
-                strokeDasharray="1"
-                strokeDashoffset={isReady ? "0" : "1"}
-                style={{ transition: "stroke-dashoffset 1.8s cubic-bezier(0.22,1,0.36,1) 0.1s" }}
-              />
+            <span className="root-title">
+              BDI
+            </span>
 
-              <path
-                d={arcPath}
-                stroke="#d4af37"
-                strokeWidth="4"
-                strokeOpacity="0.08"
-                pathLength="1"
-                strokeDasharray="1"
-                strokeDashoffset={isReady ? "0" : "1"}
-                style={{ transition: "stroke-dashoffset 1.6s cubic-bezier(0.22,1,0.36,1) 0.1s" }}
-              />
+            <span className="root-subtitle">
+              Economic Development
+            </span>
+          </Link>
+        </div>
 
-              <path
-                d={arcPath}
-                stroke="url(#arcGrad)"
-                strokeWidth="1.5"
-                pathLength="1"
-                strokeDasharray="1"
-                strokeDashoffset={isReady ? "0" : "1"}
-                style={{ transition: "stroke-dashoffset 1.6s cubic-bezier(0.22,1,0.36,1) 0.1s" }}
-              />
+        {/* CENTRAL CONNECTOR */}
 
-              {cardPoints.map((pt, i) => (
-                <line
-                  key={`drop-${i}`}
-                  x1={pt.x}
-                  y1={pt.y}
-                  x2={pt.x}
-                  y2={pt.y + 14}
-                  stroke="url(#arcGradV)"
-                  strokeWidth="1"
-                  opacity={isReady ? 1 : 0}
-                  style={{ transition: `opacity 0.5s ease ${i * 0.08 + 1.2}s` }}
-                />
-              ))}
+        <div
+          className="tree-trunk"
+          aria-hidden="true"
+        />
 
-              {cardPoints.map((pt, i) => (
-                <g key={`node-${i}`} style={{ transition: `opacity 0.5s ease ${i * 0.08 + 1.1}s`, opacity: isReady ? 1 : 0 }}>
-                  <circle cx={pt.x} cy={pt.y} r="6" fill="#d4af37" fillOpacity="0.1" />
-                  <circle cx={pt.x} cy={pt.y} r="3.5" fill="#0a0a0a" stroke="#d4af37" strokeWidth="1.5" />
-                  <circle cx={pt.x} cy={pt.y} r="1.5" fill="#d4af37" />
-                </g>
-              ))}
+        {/* DYNAMIC SECTOR BRANCHES */}
 
-              {dotPoints.map((pt, i) => (
-                <circle
-                  key={`sm-${i}`}
-                  cx={pt.x}
-                  cy={pt.y}
-                  r="1.5"
-                  fill="#d4af37"
-                  opacity={isReady ? 0.25 : 0}
-                  style={{ transition: `opacity 0.5s ease ${i * 0.12 + 1.4}s` }}
-                />
-              ))}
-            </svg>
+        <div
+          className="tree-branches"
+          style={{
+            gridTemplateColumns:
+              `repeat(${sectors.length}, minmax(0, 1fr))`,
+          }}
+        >
+          {sectors.map((sector, index) => {
+            const Icon = getSectorIcon(sector);
 
-            {/* ── Sector Cards ── */}
-            {sectors.map((sector, i) => {
-              const pt = cardPoints[i];
-              if (!pt) return null;
-              return (
+            return (
+              <div
+                key={sector.id}
+                className="tree-branch"
+              >
+                {/* CONNECTING LINES */}
+
                 <div
-                  key={sector.id}
-                  className="absolute"
-                  style={{
-                    left: pt.x,
-                    top: pt.y + 14,
-                    width: 180,
-                    transition: `all 0.7s cubic-bezier(0.22,1,0.36,1) ${i * 0.08 + 0.8}s`,
-                    opacity: isReady ? 1 : 0,
-                    transform: isReady ? "translate(-50%, 0)" : "translate(-50%, 18px)",
-                  }}
+                  className="branch-connectors"
+                  aria-hidden="true"
                 >
-                  <Link
-                    href={`/investments/${sector.slug}`}
-                    className="group block bg-white/[0.025] border border-white/[0.07] rounded-lg p-3.5 text-center hover:bg-accent/[0.07] hover:border-accent/20 transition-all duration-500 relative overflow-hidden shadow-lg"
-                  >
-                    <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-accent to-transparent scale-x-0 group-hover:scale-x-100 transition-transform duration-700 origin-center" />
+                  {index > 0 && (
+                    <span className="branch-left" />
+                  )}
 
-                    <span className="block font-serif text-[22px] text-white/[0.035] group-hover:text-accent/10 transition-colors duration-500 mb-1 select-none leading-none">
-                      0{i + 1}
+                  {index < sectors.length - 1 && (
+                    <span className="branch-right" />
+                  )}
+
+                  <span className="branch-vertical" />
+
+                  <span className="branch-point" />
+                </div>
+
+                {/* SECTOR NODE */}
+
+                <Link
+                  href={`/investments/${sector.slug}`}
+                  className="sector-node"
+                >
+                  <div className="sector-node-top">
+                    <div className="sector-icon">
+                      <Icon
+                        size={26}
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                      />
+                    </div>
+
+                    <span
+                      className="sector-number"
+                      aria-hidden="true"
+                    >
+                      {String(index + 1).padStart(
+                        2,
+                        "0"
+                      )}
                     </span>
+                  </div>
 
-                    <h4 className="font-serif text-[13px] text-white mb-1 group-hover:text-accent transition-colors duration-300 leading-snug">
-                      {sector.title}
-                    </h4>
+                  <h3>{sector.title}</h3>
 
-                    <p className="text-[10px] text-white/25 leading-[1.4] mb-2.5 group-hover:text-white/45 transition-colors duration-300 line-clamp-2">
+                  {sector.short_description && (
+                    <p>
                       {sector.short_description}
                     </p>
+                  )}
 
-                    <span className="text-accent text-[8px] font-semibold uppercase tracking-[0.18em] inline-flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-all duration-400 translate-y-2 group-hover:translate-y-0">
-                      Explore <ArrowRight className="w-2.5 h-2.5" />
-                    </span>
-                  </Link>
-                </div>
-              );
-            })}
-          </div>
+                  <span className="sector-action">
+                    Explore sector
+
+                    <ArrowRight
+                      size={15}
+                      strokeWidth={1.7}
+                      aria-hidden="true"
+                    />
+                  </span>
+                </Link>
+              </div>
+            );
+          })}
         </div>
 
-        {/* ══════ MOBILE TIMELINE ══════ */}
-        <div className="lg:hidden max-w-lg mx-auto">
-          <div className="relative mt-4">
-            <div className="absolute left-[23px] top-0 bottom-0 w-px bg-gradient-to-b from-accent/30 via-accent/15 to-transparent" />
+        {/* SECTION ACTIONS */}
 
-            <div className="space-y-4">
-              {sectors.map((sector, i) => (
-                <div key={sector.id}>
-                  <Link
-                    href={`/investments/${sector.slug}`}
-                    className="group flex gap-4 items-start"
-                  >
-                    <div className="w-12 flex-shrink-0 flex items-start justify-center pt-4 relative z-10">
-                      <div className="w-2.5 h-2.5 rounded-full bg-accent/30 group-hover:bg-accent transition-all duration-300 ring-4 ring-primary-dark" />
-                    </div>
+        <div className="tree-actions">
+          <Link
+            href="/investments"
+            className="tree-button-primary"
+          >
+            Explore all investment sectors
 
-                    <div className="flex-1 bg-white/[0.025] border border-white/[0.07] p-3.5 rounded-lg group-hover:bg-accent/[0.07] group-hover:border-accent/20 transition-all duration-500 relative overflow-hidden">
-                      <div className="absolute top-0 left-0 w-[2px] h-0 bg-accent transition-all duration-500 group-hover:h-full" />
-                      <span className="block text-accent/20 font-serif text-lg mb-1 group-hover:text-accent/40 transition-colors select-none leading-none">
-                        0{i + 1}
-                      </span>
-                      <h4 className="font-serif text-sm text-white mb-1 group-hover:text-accent transition-colors">
-                        {sector.title}
-                      </h4>
-                      <p className="text-xs text-white/30 leading-relaxed mb-2.5 group-hover:text-white/50 transition-colors">
-                        {sector.short_description}
-                      </p>
-                      <span className="text-accent text-[8px] font-semibold uppercase tracking-[0.18em] inline-flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-all duration-300 translate-y-2 group-hover:translate-y-0">
-                        Explore <ArrowRight className="w-2.5 h-2.5" />
-                      </span>
-                    </div>
-                  </Link>
-                </div>
-              ))}
-            </div>
-          </div>
+            <ArrowRight
+              size={16}
+              aria-hidden="true"
+            />
+          </Link>
+
+          <Link
+            href="/investment-map"
+            className="tree-button-secondary"
+          >
+            <MapPin
+              size={16}
+              strokeWidth={1.7}
+              aria-hidden="true"
+            />
+
+            View investment map
+          </Link>
         </div>
       </div>
+
+      {/* =================================================
+          INDEPENDENT COMPONENT STYLING
+          ================================================= */}
+
+      <style jsx>{`
+
+        .bdi-sector-tree {
+          position: relative;
+          display: block;
+          isolation: isolate;
+          width: 100%;
+          padding: 72px 0;
+          margin: 0;
+          overflow: hidden;
+          background: #092e22;
+          color: #ffffff;
+          box-sizing: border-box;
+        }
+
+        .tree-container {
+          width: 100%;
+          max-width: 1344px;
+          padding: 0 32px;
+          margin: 0 auto;
+          box-sizing: border-box;
+        }
+
+        /* ==============================================
+           SECTION HEADING
+           ============================================== */
+
+        .tree-heading {
+          width: 100%;
+          max-width: 720px;
+          margin: 0 auto 36px;
+          text-align: center;
+        }
+
+        .tree-eyebrow {
+          display: block;
+          margin: 0 0 14px;
+          color: #d4af37;
+          font-size: 10px;
+          font-weight: 600;
+          letter-spacing: 1.8px;
+          line-height: 1.5;
+          text-transform: uppercase;
+        }
+
+        .tree-heading h2 {
+          margin: 0;
+          padding: 0;
+          color: #ffffff;
+          font-family:
+            var(--font-playfair),
+            Georgia,
+            serif;
+          font-size: clamp(28px, 3vw, 40px);
+          font-weight: 600;
+          line-height: 1.2;
+          letter-spacing: -0.8px;
+        }
+
+        .tree-heading p {
+          max-width: 620px;
+          margin: 16px auto 0;
+          color: #b9cdc3;
+          font-size: 14px;
+          font-weight: 400;
+          line-height: 1.85;
+        }
+
+        /* ==============================================
+           CENTRAL BDI ROOT
+           ============================================== */
+
+        .tree-root-wrapper {
+          display: flex;
+          width: 100%;
+          justify-content: center;
+          align-items: center;
+        }
+
+        .tree-root-wrapper :global(.tree-root) {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+
+          width: 220px;
+          max-width: 220px;
+          min-width: 0;
+
+          padding: 20px 16px;
+          margin: 0 auto;
+
+          box-sizing: border-box;
+
+          background: #0f4c3a;
+          border: 1px solid #a58a32;
+          border-radius: 3px;
+
+          color: #f3e5ab;
+          text-align: center;
+          text-decoration: none;
+
+          transition:
+            background-color 180ms ease,
+            border-color 180ms ease;
+        }
+
+        .tree-root-wrapper :global(.tree-root:hover) {
+          background: #17604a;
+          border-color: #f3e5ab;
+        }
+
+        .root-title {
+          display: block;
+          margin-top: 7px;
+
+          font-family:
+            var(--font-playfair),
+            Georgia,
+            serif;
+
+          font-size: 30px;
+          font-weight: 600;
+          line-height: 1.15;
+          color: #ffffff;
+        }
+
+        .root-subtitle {
+          display: block;
+          margin-top: 6px;
+          font-size: 11px;
+          font-weight: 500;
+          color: #f3e5ab;
+          line-height: 1.5;
+        }
+
+        /* ==============================================
+           CENTRAL TRUNK
+           ============================================== */
+
+        .tree-trunk {
+          display: block;
+          width: 1px;
+          height: 32px;
+          margin: 0 auto;
+          background: #9c8437;
+        }
+
+        /* ==============================================
+           TREE BRANCHES
+           ============================================== */
+
+        .tree-branches {
+          position: relative;
+          display: grid;
+          align-items: stretch;
+          gap: 16px;
+          width: 100%;
+        }
+
+        .tree-branch {
+          position: relative;
+          display: flex;
+          flex-direction: column;
+          min-width: 0;
+        }
+
+        .branch-connectors {
+          position: relative;
+          display: block;
+          width: 100%;
+          height: 32px;
+          flex-shrink: 0;
+        }
+
+        .branch-left {
+          position: absolute;
+          top: 0;
+          left: -8px;
+          right: 50%;
+          height: 1px;
+          background: #9c8437;
+        }
+
+        .branch-right {
+          position: absolute;
+          top: 0;
+          left: 50%;
+          right: -8px;
+          height: 1px;
+          background: #9c8437;
+        }
+
+        .branch-vertical {
+          position: absolute;
+          top: 0;
+          bottom: 0;
+          left: 50%;
+          width: 1px;
+          background: #9c8437;
+          transform: translateX(-50%);
+        }
+
+        .branch-point {
+          position: absolute;
+          top: -3px;
+          left: 50%;
+          width: 7px;
+          height: 7px;
+          background: #d4af37;
+          border-radius: 50%;
+          transform: translateX(-50%);
+        }
+
+        /* ==============================================
+           SECTOR NODES
+           ============================================== */
+
+        .tree-branch :global(.sector-node) {
+          position: relative;
+
+          display: flex;
+          flex: 1;
+          flex-direction: column;
+
+          width: 100%;
+          min-width: 0;
+          min-height: 220px;
+
+          padding: 20px 17px;
+          box-sizing: border-box;
+
+          background: #123b2e;
+          border: 1px solid #315649;
+          border-radius: 3px;
+
+          text-align: left;
+          text-decoration: none;
+          color: #ffffff;
+
+          transition:
+            background-color 180ms ease,
+            border-color 180ms ease;
+        }
+
+        .tree-branch :global(.sector-node:hover) {
+          background: #174a39;
+          border-color: #d4af37;
+        }
+
+        .sector-node-top {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          margin-bottom: 20px;
+        }
+
+        .sector-icon {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+
+          width: 46px;
+          height: 46px;
+          flex-shrink: 0;
+
+          background: rgba(212, 175, 55, 0.09);
+          color: #e4ca78;
+          border-radius: 3px;
+        }
+
+        .sector-number {
+          font-family:
+            var(--font-playfair),
+            Georgia,
+            serif;
+
+          font-size: 30px;
+          font-weight: 500;
+          line-height: 1;
+          color: #547568;
+          user-select: none;
+        }
+
+        .sector-node h3 {
+          margin: 0;
+          padding: 0;
+
+          font-family:
+            var(--font-playfair),
+            Georgia,
+            serif;
+
+          font-size: 19px;
+          font-weight: 600;
+          line-height: 1.35;
+          color: #ffffff;
+          overflow-wrap: anywhere;
+        }
+
+        .sector-node p {
+          margin: 11px 0 0;
+          padding: 0;
+
+          font-size: 12px;
+          font-weight: 400;
+          line-height: 1.8;
+          color: #b9cdc3;
+
+          display: -webkit-box;
+          -webkit-line-clamp: 4;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+        }
+
+        .sector-action {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+
+          margin-top: auto;
+          padding-top: 22px;
+
+          font-size: 11px;
+          font-weight: 600;
+          line-height: 1.5;
+          color: #e4ca78;
+        }
+
+        /* ==============================================
+           SECTION BUTTONS
+           ============================================== */
+
+        .tree-actions {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: center;
+          gap: 12px;
+          margin-top: 36px;
+        }
+
+        .tree-actions :global(.tree-button-primary),
+        .tree-actions :global(.tree-button-secondary) {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 10px;
+
+          min-height: 46px;
+          padding: 12px 20px;
+          box-sizing: border-box;
+
+          font-size: 12px;
+          font-weight: 600;
+          line-height: 1.5;
+
+          text-align: center;
+          text-decoration: none;
+          border-radius: 2px;
+
+          transition:
+            background-color 180ms ease,
+            border-color 180ms ease,
+            color 180ms ease;
+        }
+
+        .tree-actions :global(.tree-button-primary) {
+          background: #d4af37;
+          color: #092e22;
+          border: 1px solid #d4af37;
+        }
+
+        .tree-actions :global(.tree-button-primary:hover) {
+          background: #f3e5ab;
+          border-color: #f3e5ab;
+        }
+
+        .tree-actions :global(.tree-button-secondary) {
+          background: transparent;
+          color: #ffffff;
+          border: 1px solid #547568;
+        }
+
+        .tree-actions :global(.tree-button-secondary:hover) {
+          border-color: #d4af37;
+          color: #f3e5ab;
+        }
+
+        /* ==============================================
+           KEYBOARD ACCESSIBILITY
+           ============================================== */
+
+        .bdi-sector-tree :global(a:focus-visible) {
+          outline: 2px solid #f3e5ab;
+          outline-offset: 4px;
+        }
+
+        /* ==============================================
+           TABLET & MOBILE TREE
+           ============================================== */
+
+        @media (max-width: 1023px) {
+
+          .bdi-sector-tree {
+            padding: 56px 0;
+          }
+
+          .tree-container {
+            max-width: 720px;
+            padding: 0 24px;
+          }
+
+          .tree-heading {
+            margin-bottom: 28px;
+          }
+
+          .tree-branches {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            padding-left: 28px;
+            box-sizing: border-box;
+          }
+
+          .tree-branches::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 1px;
+            background: #9c8437;
+          }
+
+          .tree-trunk {
+            width: 50%;
+            height: 26px;
+            margin: 0;
+            background: transparent;
+            border-right: 1px solid #9c8437;
+            border-bottom: 1px solid #9c8437;
+            box-sizing: border-box;
+          }
+
+          .tree-branch {
+            position: relative;
+          }
+
+          .branch-connectors {
+            position: absolute;
+            top: 28px;
+            left: -28px;
+            width: 28px;
+            height: 1px;
+            background: #9c8437;
+          }
+
+          .branch-left,
+          .branch-right,
+          .branch-vertical {
+            display: none;
+          }
+
+          .branch-point {
+            top: -3px;
+            left: 0;
+          }
+
+          .tree-branch :global(.sector-node) {
+            min-height: 0;
+            padding: 20px;
+          }
+
+          .sector-node-top {
+            margin-bottom: 12px;
+          }
+
+          .sector-node h3 {
+            font-size: 21px;
+          }
+
+          .sector-node p {
+            font-size: 13px;
+            -webkit-line-clamp: unset;
+          }
+
+          .sector-action {
+            justify-content: flex-start;
+            gap: 10px;
+            padding-top: 16px;
+          }
+        }
+
+        /* ==============================================
+           SMALL MOBILE DEVICES
+           ============================================== */
+
+        @media (max-width: 480px) {
+
+          .bdi-sector-tree {
+            padding: 44px 0;
+          }
+
+          .tree-container {
+            padding: 0 18px;
+          }
+
+          .tree-heading h2 {
+            font-size: 29px;
+          }
+
+          .tree-heading p {
+            font-size: 13px;
+          }
+
+          .tree-eyebrow {
+            font-size: 9px;
+            letter-spacing: 1.3px;
+          }
+
+          .tree-root-wrapper :global(.tree-root) {
+            width: 190px;
+            max-width: 190px;
+            padding: 17px 12px;
+          }
+
+          .root-title {
+            font-size: 27px;
+          }
+
+          .tree-branches {
+            padding-left: 20px;
+          }
+
+          .branch-connectors {
+            left: -20px;
+            width: 20px;
+          }
+
+          .tree-branch :global(.sector-node) {
+            padding: 17px;
+          }
+
+          .sector-node h3 {
+            font-size: 19px;
+          }
+
+          .sector-icon {
+            width: 40px;
+            height: 40px;
+          }
+
+          .sector-number {
+            font-size: 25px;
+          }
+
+          .tree-actions {
+            flex-direction: column;
+            align-items: stretch;
+            margin-top: 28px;
+          }
+
+          .tree-actions :global(.tree-button-primary),
+          .tree-actions :global(.tree-button-secondary) {
+            width: 100%;
+          }
+        }
+
+        /* ==============================================
+           REDUCED MOTION
+           ============================================== */
+
+        @media (prefers-reduced-motion: reduce) {
+          .bdi-sector-tree :global(a) {
+            transition: none;
+          }
+        }
+
+      `}</style>
     </section>
   );
 }

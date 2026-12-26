@@ -1,111 +1,354 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Plus, Trash2 } from "lucide-react";
+
+const inputClass =
+  "w-full rounded-md border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800 outline-none transition-colors focus:border-primary";
 
 export default function NewCareerPage() {
   const router = useRouter();
-  const supabase = createClient();
+  const [supabase] = useState(() => createClient());
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
   const [form, setForm] = useState({
     title: "",
     description: "",
+    department: "",
     requirements: [""],
     location: "Bauchi",
     type: "Full-time",
+    workplace_type: "On-site",
     is_published: false,
   });
 
-  const addRequirement = () => setForm({ ...form, requirements: [...form.requirements, ""] });
-  const removeRequirement = (index: number) => {
-    setForm({ ...form, requirements: form.requirements.filter((_, i) => i !== index) });
+  const addRequirement = () => {
+    setForm((prev) => ({
+      ...prev,
+      requirements: [...prev.requirements, ""],
+    }));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const removeRequirement = (index: number) => {
+    setForm((prev) => ({
+      ...prev,
+      requirements: prev.requirements.filter(
+        (_, i) => i !== index
+      ),
+    }));
+  };
+
+  const updateRequirement = (
+    index: number,
+    value: string
+  ) => {
+    setForm((prev) => ({
+      ...prev,
+      requirements: prev.requirements.map(
+        (item, i) => (i === index ? value : item)
+      ),
+    }));
+  };
+
+  const handleSubmit = async (
+    e: FormEvent<HTMLFormElement>
+  ) => {
     e.preventDefault();
+
     setLoading(true);
-    const { error } = await supabase.from("careers").insert([form]);
-    if (!error) router.push("/admin/careers");
-    else setError(error.message);
-    setLoading(false);
+    setError("");
+
+    try {
+      const { error } = await supabase
+        .from("careers")
+        .insert({
+          title: form.title.trim(),
+          description: form.description.trim(),
+          department: form.department.trim() || null,
+          location: form.location.trim(),
+          type: form.type,
+          workplace_type: form.workplace_type,
+
+          requirements: form.requirements
+            .map((item) => item.trim())
+            .filter(Boolean),
+
+          is_published: form.is_published,
+
+          review_status: form.is_published
+            ? "approved"
+            : "draft",
+
+          published_at: form.is_published
+            ? new Date().toISOString()
+            : null,
+
+          updated_at: new Date().toISOString(),
+        });
+
+      if (error) {
+        setError(error.message);
+        return;
+      }
+
+      router.push("/admin/careers");
+      router.refresh();
+    } catch {
+      setError("Unable to create the vacancy.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <div>
-      <Link href="/admin/careers" className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-primary mb-8">
-        <ArrowLeft className="w-4 h-4" /> Back to Careers
+    <div className="max-w-4xl">
+      <Link
+        href="/admin/careers"
+        className="mb-7 inline-flex items-center gap-2 text-sm text-gray-500 hover:text-primary"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        Back to Careers
       </Link>
-      <h1 className="font-serif text-3xl text-gray-900 mb-8">Add New Position</h1>
-      
-      <form onSubmit={handleSubmit} className="max-w-2xl space-y-6">
+
+      <div className="mb-8">
+        <h1 className="font-serif text-3xl text-primary-dark">
+          Add BDI Vacancy
+        </h1>
+
+        <p className="mt-2 text-sm text-gray-500">
+          Create a new employment opportunity within BDI.
+        </p>
+      </div>
+
+      <form
+        onSubmit={handleSubmit}
+        className="space-y-7 rounded-lg border border-gray-200 bg-[#fdfbf6] p-5 sm:p-8"
+      >
         {error && (
-          <div className="bg-red-50 text-red-600 text-sm p-4 border border-red-200 mb-6">{error}</div>
+          <div
+            role="alert"
+            className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+          >
+            {error}
+          </div>
         )}
 
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-widest text-gray-700 mb-2">Position Title *</label>
+          <label className="mb-2 block text-sm font-medium text-gray-700">
+            Position Title *
+          </label>
+
           <input
             type="text"
             required
             value={form.title}
-            onChange={(e) => setForm({ ...form, title: e.target.value })}
-            className="w-full p-4 border border-gray-200 text-sm focus:outline-none focus:border-primary transition-colors"
-            placeholder="e.g., Investment Analyst"
+            onChange={(e) =>
+              setForm({
+                ...form,
+                title: e.target.value,
+              })
+            }
+            placeholder="e.g. Investment Analyst"
+            className={inputClass}
           />
         </div>
 
-        <div>
-          <label className="block text-xs font-semibold uppercase tracking-widest text-gray-700 mb-2">Description *</label>
-          <textarea
-            rows={4}
-            value={form.description}
-            onChange={(e) => setForm({ ...form, description: e.target.value })}
-            className="w-full p-4 border border-gray-200 text-sm focus:outline-none focus:border-primary transition-colors resize-none"
-            placeholder="Describe the role..."
-          />
-        </div>
-
-        <div className="grid grid-cols-2 gap-6">
+        <div className="grid gap-5 sm:grid-cols-2">
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-widest text-gray-700 mb-2">Location *</label>
+            <label className="mb-2 block text-sm font-medium text-gray-700">
+              Department
+            </label>
+
             <input
               type="text"
-              value={form.location}
-              onChange={(e) => setForm({ ...form, location: e.target.value })}
-              className="w-full p-4 border border-gray-200 text-sm focus:outline-none focus:border-primary transition-colors"
-              placeholder="e.g., Bauchi"
+              value={form.department}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  department: e.target.value,
+                })
+              }
+              placeholder="e.g. Investment and Research"
+              className={inputClass}
             />
           </div>
+
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-widest text-gray-700 mb-2">Type *</label>
+            <label className="mb-2 block text-sm font-medium text-gray-700">
+              Location *
+            </label>
+
+            <input
+              type="text"
+              required
+              value={form.location}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  location: e.target.value,
+                })
+              }
+              className={inputClass}
+            />
+          </div>
+
+          <div>
+            <label className="mb-2 block text-sm font-medium text-gray-700">
+              Employment Type
+            </label>
+
             <select
               value={form.type}
-              onChange={(e) => setForm({ ...form, type: e.target.value })}
-              className="w-full p-4 border border-gray-200 text-sm focus:outline-none focus:border-primary transition-colors bg-white"
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  type: e.target.value,
+                })
+              }
+              className={inputClass}
             >
-              <option value="Full-time">Full-time</option>
-              <option value="Part-time">Part-time</option>
-              <option value="Contract">Contract</option>
-              <option value="Internship">Internship</option>
+              <option>Full-time</option>
+              <option>Part-time</option>
+              <option>Contract</option>
+              <option>Internship</option>
+              <option>Temporary</option>
+              <option>Volunteer</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-2 block text-sm font-medium text-gray-700">
+              Workplace Arrangement
+            </label>
+
+            <select
+              value={form.workplace_type}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  workplace_type: e.target.value,
+                })
+              }
+              className={inputClass}
+            >
+              <option>On-site</option>
+              <option>Remote</option>
+              <option>Hybrid</option>
             </select>
           </div>
         </div>
 
-        <div className="flex items-center gap-4 pt-4">
+        <div>
+          <label className="mb-2 block text-sm font-medium text-gray-700">
+            Job Description *
+          </label>
+
+          <textarea
+            required
+            rows={7}
+            value={form.description}
+            onChange={(e) =>
+              setForm({
+                ...form,
+                description: e.target.value,
+              })
+            }
+            placeholder="Describe the role and its responsibilities."
+            className={inputClass}
+          />
+        </div>
+
+        <div>
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <label className="text-sm font-medium text-gray-700">
+              Job Requirements
+            </label>
+
+            <button
+              type="button"
+              onClick={addRequirement}
+              className="inline-flex items-center gap-1 text-sm font-semibold text-primary"
+            >
+              <Plus className="h-4 w-4" />
+              Add Requirement
+            </button>
+          </div>
+
+          <div className="space-y-3">
+            {form.requirements.map((requirement, index) => (
+              <div
+                key={index}
+                className="flex items-center gap-3"
+              >
+                <input
+                  type="text"
+                  value={requirement}
+                  onChange={(e) =>
+                    updateRequirement(
+                      index,
+                      e.target.value
+                    )
+                  }
+                  placeholder={`Requirement ${index + 1}`}
+                  className={inputClass}
+                />
+
+                <button
+                  type="button"
+                  aria-label={`Remove requirement ${index + 1}`}
+                  onClick={() => removeRequirement(index)}
+                  className="shrink-0 rounded-md border border-red-100 p-3 text-red-500 hover:bg-red-50"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="rounded-md bg-[#eeeee5] p-5">
+          <label className="flex items-start gap-3">
+            <input
+              type="checkbox"
+              checked={form.is_published}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  is_published: e.target.checked,
+                })
+              }
+              className="mt-1 h-5 w-5 accent-primary"
+            />
+
+            <span>
+              <span className="block text-sm font-semibold text-gray-800">
+                Publish vacancy immediately
+              </span>
+
+              <span className="mt-1 block text-xs leading-relaxed text-gray-500">
+                Leave unchecked to save this position as a draft.
+              </span>
+            </span>
+          </label>
+        </div>
+
+        <div className="flex flex-wrap gap-3">
           <button
             type="submit"
             disabled={loading}
-            className="bg-primary text-white px-10 py-4 text-xs font-semibold uppercase tracking-widest hover:bg-primary-dark transition-colors disabled:opacity-50"
+            className="rounded-md bg-primary px-6 py-3 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50"
           >
-            {loading ? "Saving..." : "Save Position"}
+            {loading ? "Saving..." : "Create Vacancy"}
           </button>
+
           <Link
             href="/admin/careers"
-            className="px-10 py-4 text-xs font-semibold uppercase tracking-widest text-gray-500 border border-gray-200 hover:border-gray-400 transition-colors text-center"
+            className="rounded-md border border-gray-300 px-6 py-3 text-sm font-medium text-gray-600 hover:bg-gray-50"
           >
             Cancel
           </Link>
