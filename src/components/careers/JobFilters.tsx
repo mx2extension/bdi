@@ -1,424 +1,622 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import Link from "next/link";
 
 import {
-  ArrowRight,
-  Briefcase,
-  Building2,
-  CalendarDays,
   MapPin,
+  Briefcase,
   Search,
+  Clock,
+  ChevronRight,
+  SlidersHorizontal,
   Wifi,
+  X,
 } from "lucide-react";
 
 interface Career {
   id: string;
   title: string;
   description?: string | null;
-  employer_name?: string | null;
   location?: string | null;
-  department?: string | null;
   type?: string | null;
-  workplace_type?: string | null;
+  department?: string | null;
+  requirements?: string[] | null;
+
+  employer_name?: string | null;
   job_source?: string | null;
+  workplace_type?: string | null;
   application_deadline?: string | null;
+
   published_at?: string | null;
-  created_at?: string | null;
+  created_at: string | null;
 }
 
-const selectClass =
-  "min-w-0 w-full rounded-md border border-gray-200 bg-white px-3 py-3 text-sm text-gray-700 outline-none focus:border-primary";
+function uniqueValues(values: (string | null | undefined)[]) {
+  return Array.from(
+    new Set(
+      values.filter(
+        (value): value is string =>
+          typeof value === "string" &&
+          value.trim().length > 0
+      )
+    )
+  ).sort((a, b) => a.localeCompare(b));
+}
+
+function getWorkplace(job: Career) {
+  if (job.workplace_type) {
+    return job.workplace_type;
+  }
+
+  const type = job.type?.toLowerCase() || "";
+
+  if (type.includes("hybrid")) return "Hybrid";
+  if (type.includes("remote")) return "Remote";
+  if (type.includes("virtual")) return "Remote";
+
+  return "";
+}
+
+function getDateValue(value?: string | null) {
+  if (!value) return 0;
+
+  const date = new Date(value).getTime();
+
+  return Number.isFinite(date) ? date : 0;
+}
+
+function formatDate(value?: string | null) {
+  if (!value) return "";
+
+  const date = new Date(value);
+
+  if (!Number.isFinite(date.getTime())) {
+    return "";
+  }
+
+  return date.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
 
 export default function JobFilters({
   careers,
 }: {
   careers: Career[];
 }) {
+  const filterPanelId = useId();
+
   const [search, setSearch] = useState("");
-  const [type, setType] = useState("all");
-  const [location, setLocation] = useState("all");
-  const [department, setDepartment] = useState("all");
-  const [workplace, setWorkplace] = useState("all");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  const [typeFilter, setTypeFilter] = useState("all");
+  const [locationFilter, setLocationFilter] = useState("all");
+  const [departmentFilter, setDepartmentFilter] = useState("all");
+  const [workplaceFilter, setWorkplaceFilter] = useState("all");
   const [sort, setSort] = useState("newest");
 
+  // Available filter options
+
   const types = useMemo(
-    () =>
-      Array.from(
-        new Set(careers.map((job) => job.type).filter(Boolean))
-      ) as string[],
+    () => uniqueValues(careers.map((job) => job.type)),
     [careers]
   );
 
   const locations = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          careers.map((job) => job.location).filter(Boolean)
-        )
-      ) as string[],
+    () => uniqueValues(careers.map((job) => job.location)),
     [careers]
   );
 
   const departments = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          careers.map((job) => job.department).filter(Boolean)
-        )
-      ) as string[],
+    () => uniqueValues(careers.map((job) => job.department)),
     [careers]
   );
 
-  const filtered = useMemo(() => {
-    const query = search.trim().toLowerCase();
+  const workplaces = useMemo(
+    () => uniqueValues(careers.map(getWorkplace)),
+    [careers]
+  );
 
-    return careers
-      .filter((job) => {
-        const searchable = [
+  // Active filters
+
+  const activeFilterCount = [
+    typeFilter,
+    locationFilter,
+    departmentFilter,
+    workplaceFilter,
+  ].filter((value) => value !== "all").length;
+
+  const hasActiveFilters =
+    search.trim().length > 0 ||
+    activeFilterCount > 0 ||
+    sort !== "newest";
+
+  // Search and filtering
+
+  const filtered = useMemo(() => {
+    let result = [...careers];
+
+    const query = search.toLowerCase().trim();
+
+    if (query) {
+      result = result.filter((job) => {
+        const searchableText = [
           job.title,
           job.description,
+          job.department,
           job.employer_name,
           job.location,
-          job.department,
           job.type,
           job.workplace_type,
+          ...(job.requirements || []),
         ]
           .filter(Boolean)
           .join(" ")
           .toLowerCase();
 
-        return (
-          (!query || searchable.includes(query)) &&
-
-          (type === "all" || job.type === type) &&
-
-          (location === "all" || job.location === location) &&
-
-          (department === "all" ||
-            job.department === department) &&
-
-          (workplace === "all" ||
-            (job.workplace_type || "On-site") === workplace)
-        );
-      })
-      .sort((a, b) => {
-        if (sort === "az") {
-          return a.title.localeCompare(b.title);
-        }
-
-        const first = new Date(
-          a.published_at || a.created_at || 0
-        ).getTime();
-
-        const second = new Date(
-          b.published_at || b.created_at || 0
-        ).getTime();
-
-        return sort === "oldest"
-          ? first - second
-          : second - first;
+        return searchableText.includes(query);
       });
+    }
+
+    if (typeFilter !== "all") {
+      result = result.filter(
+        (job) => job.type === typeFilter
+      );
+    }
+
+    if (locationFilter !== "all") {
+      result = result.filter(
+        (job) => job.location === locationFilter
+      );
+    }
+
+    if (departmentFilter !== "all") {
+      result = result.filter(
+        (job) => job.department === departmentFilter
+      );
+    }
+
+    if (workplaceFilter !== "all") {
+      result = result.filter(
+        (job) => getWorkplace(job) === workplaceFilter
+      );
+    }
+
+    switch (sort) {
+      case "oldest":
+        result.sort(
+          (a, b) =>
+            getDateValue(a.published_at || a.created_at) -
+            getDateValue(b.published_at || b.created_at)
+        );
+        break;
+
+      case "az":
+        result.sort((a, b) =>
+          a.title.localeCompare(b.title)
+        );
+        break;
+
+      case "za":
+        result.sort((a, b) =>
+          b.title.localeCompare(a.title)
+        );
+        break;
+
+      default:
+        result.sort(
+          (a, b) =>
+            getDateValue(b.published_at || b.created_at) -
+            getDateValue(a.published_at || a.created_at)
+        );
+    }
+
+    return result;
   }, [
     careers,
     search,
-    type,
-    location,
-    department,
-    workplace,
+    typeFilter,
+    locationFilter,
+    departmentFilter,
+    workplaceFilter,
     sort,
   ]);
 
-  const hasFilters =
-    search !== "" ||
-    type !== "all" ||
-    location !== "all" ||
-    department !== "all" ||
-    workplace !== "all";
+  // Reset filters
 
-  function clearFilters() {
+  const clearFilters = () => {
     setSearch("");
-    setType("all");
-    setLocation("all");
-    setDepartment("all");
-    setWorkplace("all");
+    setTypeFilter("all");
+    setLocationFilter("all");
+    setDepartmentFilter("all");
+    setWorkplaceFilter("all");
     setSort("newest");
-  }
+  };
+
+  const selectClass =
+    "min-w-0 w-full rounded-md border border-gray-200 bg-[#fdfbf6] px-3 py-3 text-sm text-gray-700 outline-none focus:border-primary";
+
+  const labelClass =
+    "mb-1.5 block text-xs font-semibold text-gray-600";
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0">
 
-      {/* JOB SEARCH */}
+      {/* Search and filters */}
 
-      <section className="rounded-lg border border-gray-200 bg-[#fdfbf6] p-4 sm:p-5">
+      <section className="mb-5 rounded-lg border border-gray-200 bg-[#fdfbf6] p-3 sm:p-5">
 
-        <div className="relative">
+        <div className="flex items-center gap-2">
 
-          <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
+          {/* Search is always visible */}
 
-          <input
-            type="search"
-            aria-label="Search employment opportunities"
-            placeholder="Search job titles, employers or locations"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-md border border-gray-200 bg-white py-3.5 pl-12 pr-4 text-sm outline-none focus:border-primary"
-          />
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
 
+            <input
+              type="search"
+              aria-label="Search job opportunities"
+              placeholder="Search jobs or employers..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full rounded-md border border-gray-200 bg-[#f7f5ef] py-3 pl-10 pr-10 text-sm outline-none focus:border-primary"
+            />
+
+            {search && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => setSearch("")}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-primary"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+
+          {/* Mobile filter toggle */}
+
+          <button
+            type="button"
+            aria-expanded={filtersOpen}
+            aria-controls={filterPanelId}
+            onClick={() => setFiltersOpen(!filtersOpen)}
+            className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-md border px-3 py-3 text-sm font-semibold transition-colors lg:hidden ${
+              filtersOpen || activeFilterCount > 0
+                ? "border-primary bg-primary text-white"
+                : "border-gray-200 text-primary"
+            }`}
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+
+            Filters
+
+            {activeFilterCount > 0 && (
+              <span className="text-xs">
+                ({activeFilterCount})
+              </span>
+            )}
+          </button>
         </div>
 
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        {/* Collapsible mobile filters.
+            Desktop filters remain visible. */}
 
-          <select
-            aria-label="Employment type"
-            value={type}
-            onChange={(e) => setType(e.target.value)}
-            className={selectClass}
-          >
-            <option value="all">All Employment Types</option>
+        <div
+          id={filterPanelId}
+          className={`${
+            filtersOpen ? "grid" : "hidden"
+          } mt-4 grid-cols-2 gap-3 border-t border-gray-200 pt-4 lg:grid lg:grid-cols-5`}
+        >
+          <label className="min-w-0">
+            <span className={labelClass}>
+              Employment type
+            </span>
 
-            {types.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </select>
+            <select
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value)}
+              className={selectClass}
+            >
+              <option value="all">All types</option>
 
-          <select
-            aria-label="Job location"
-            value={location}
-            onChange={(e) => setLocation(e.target.value)}
-            className={selectClass}
-          >
-            <option value="all">All Locations</option>
+              {types.map((type) => (
+                <option key={type} value={type}>
+                  {type}
+                </option>
+              ))}
+            </select>
+          </label>
 
-            {locations.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </select>
+          <label className="min-w-0">
+            <span className={labelClass}>Location</span>
 
-          <select
-            aria-label="Department"
-            value={department}
-            onChange={(e) => setDepartment(e.target.value)}
-            className={selectClass}
-          >
-            <option value="all">All Departments</option>
+            <select
+              value={locationFilter}
+              onChange={(e) =>
+                setLocationFilter(e.target.value)
+              }
+              className={selectClass}
+            >
+              <option value="all">All locations</option>
 
-            {departments.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </select>
+              {locations.map((location) => (
+                <option key={location} value={location}>
+                  {location}
+                </option>
+              ))}
+            </select>
+          </label>
 
-          <select
-            aria-label="Workplace arrangement"
-            value={workplace}
-            onChange={(e) => setWorkplace(e.target.value)}
-            className={selectClass}
-          >
-            <option value="all">All Workplaces</option>
-            <option value="On-site">On-site</option>
-            <option value="Remote">Remote</option>
-            <option value="Hybrid">Hybrid</option>
-          </select>
+          <label className="min-w-0">
+            <span className={labelClass}>Department</span>
 
-          <select
-            aria-label="Sort job opportunities"
-            value={sort}
-            onChange={(e) => setSort(e.target.value)}
-            className={selectClass}
-          >
-            <option value="newest">Newest First</option>
-            <option value="oldest">Oldest First</option>
-            <option value="az">Alphabetical</option>
-          </select>
+            <select
+              value={departmentFilter}
+              onChange={(e) =>
+                setDepartmentFilter(e.target.value)
+              }
+              className={selectClass}
+            >
+              <option value="all">All departments</option>
 
-        </div>
+              {departments.map((department) => (
+                <option
+                  key={department}
+                  value={department}
+                >
+                  {department}
+                </option>
+              ))}
+            </select>
+          </label>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <label className="min-w-0">
+            <span className={labelClass}>Workplace</span>
 
-          <p className="text-sm text-gray-600">
-            <strong className="text-primary-dark">
-              {filtered.length}
-            </strong>{" "}
+            <select
+              value={workplaceFilter}
+              onChange={(e) =>
+                setWorkplaceFilter(e.target.value)
+              }
+              className={selectClass}
+            >
+              <option value="all">All workplaces</option>
 
-            {filtered.length === 1
-              ? "opportunity"
-              : "opportunities"}{" "}
+              {workplaces.map((workplace) => (
+                <option key={workplace} value={workplace}>
+                  {workplace}
+                </option>
+              ))}
+            </select>
+          </label>
 
-            available
-          </p>
+          <label className="col-span-2 min-w-0 lg:col-span-1">
+            <span className={labelClass}>Sort by</span>
 
-          {hasFilters && (
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+              className={selectClass}
+            >
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="az">Title A–Z</option>
+              <option value="za">Title Z–A</option>
+            </select>
+          </label>
+
+          {/* Mobile show results button */}
+
+          <div className="col-span-2 flex gap-3 pt-2 lg:hidden">
             <button
               type="button"
               onClick={clearFilters}
-              className="text-sm font-semibold text-primary hover:underline"
+              className="rounded-md border border-gray-200 px-4 py-3 text-sm font-medium text-gray-600"
             >
-              Clear Filters
+              Reset
             </button>
-          )}
 
+            <button
+              type="button"
+              onClick={() => setFiltersOpen(false)}
+              className="flex-1 rounded-md bg-primary px-4 py-3 text-sm font-semibold text-white"
+            >
+              Show {filtered.length}{" "}
+              {filtered.length === 1 ? "job" : "jobs"}
+            </button>
+          </div>
         </div>
       </section>
 
-      {/* JOB LISTINGS */}
+      {/* Results summary */}
+
+      <div className="mb-4 flex items-center justify-between gap-3">
+
+        <p
+          className="text-sm text-gray-600"
+          aria-live="polite"
+        >
+          <span className="font-semibold text-primary-dark">
+            {filtered.length}
+          </span>{" "}
+          {filtered.length === 1
+            ? "position found"
+            : "positions found"}
+        </p>
+
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="text-xs font-semibold text-primary hover:underline"
+          >
+            Clear all
+          </button>
+        )}
+      </div>
+
+      {/* Available jobs */}
 
       {filtered.length > 0 ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
 
           {filtered.map((job) => {
             const employer =
               job.employer_name ||
-              "Bauchi State Development Initiative";
+              (job.job_source === "external"
+                ? "External employer"
+                : "Bauchi State Development Initiative");
+
+            const workplace = getWorkplace(job);
+
+            const date = formatDate(
+              job.published_at || job.created_at
+            );
+
+            const deadline = formatDate(
+              job.application_deadline
+            );
+
+            const initials =
+              job.job_source !== "external"
+                ? "BDI"
+                : employer
+                    .trim()
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map((word) => word[0])
+                    .join("")
+                    .toUpperCase();
 
             return (
               <Link
                 key={job.id}
                 href={`/careers/${job.id}`}
-                className="group flex min-w-0 flex-col rounded-lg border border-gray-200 bg-[#fdfbf6] p-5 transition-colors hover:border-primary sm:p-6"
+                className="group flex h-full min-w-0 flex-col rounded-lg border border-gray-200 bg-[#fdfbf6] transition-colors hover:border-primary"
               >
-                {/* Employer information */}
+                <div className="flex-1 p-4 sm:p-5">
 
-                <div className="mb-4 flex items-center gap-3">
+                  {/* Employer identity */}
 
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[#e7ece4] text-primary">
+                  <div className="mb-3 flex items-center gap-3">
 
-                    {job.job_source === "external" ? (
-                      <Building2 className="h-5 w-5" />
-                    ) : (
-                      <span className="text-xs font-bold">
-                        BDI
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary text-[10px] font-bold text-white">
+                      {initials}
+                    </div>
+
+                    <div className="min-w-0">
+
+                      <p className="truncate text-xs font-medium text-gray-600">
+                        {employer}
+                      </p>
+
+                      {job.department && (
+                        <p className="mt-0.5 truncate text-xs text-gray-500">
+                          {job.department}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Position title */}
+
+                  <h2 className="mb-3 break-words font-serif text-xl leading-snug text-primary-dark transition-colors group-hover:text-primary">
+                    {job.title}
+                  </h2>
+
+                  {/* Job information */}
+
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-gray-600">
+
+                    {job.location && (
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="h-3.5 w-3.5 shrink-0" />
+                        {job.location}
                       </span>
                     )}
 
-                  </div>
+                    {job.type && (
+                      <span className="inline-flex items-center gap-1">
+                        <Briefcase className="h-3.5 w-3.5 shrink-0" />
+                        {job.type}
+                      </span>
+                    )}
 
-                  <div className="min-w-0">
-                    <p className="break-words text-sm font-medium text-gray-700">
-                      {employer}
-                    </p>
-
-                    {job.department && (
-                      <p className="mt-1 text-xs text-gray-500">
-                        {job.department}
-                      </p>
+                    {workplace && (
+                      <span className="inline-flex items-center gap-1">
+                        <Wifi className="h-3.5 w-3.5 shrink-0" />
+                        {workplace}
+                      </span>
                     )}
                   </div>
 
-                </div>
+                  {/* Description preview on larger screens */}
 
-                {/* Job information */}
-
-                <h2 className="mb-3 break-words font-serif text-xl leading-snug text-primary-dark">
-                  {job.title}
-                </h2>
-
-                <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-gray-600">
-
-                  {job.location && (
-                    <span className="inline-flex items-center gap-1.5">
-                      <MapPin className="h-3.5 w-3.5" />
-                      {job.location}
-                    </span>
-                  )}
-
-                  {job.type && (
-                    <span className="inline-flex items-center gap-1.5">
-                      <Briefcase className="h-3.5 w-3.5" />
-                      {job.type}
-                    </span>
-                  )}
-
-                  {job.workplace_type && (
-                    <span className="inline-flex items-center gap-1.5">
-                      <Wifi className="h-3.5 w-3.5" />
-                      {job.workplace_type}
-                    </span>
-                  )}
-
-                </div>
-
-                {job.description && (
-                  <p className="mt-4 line-clamp-2 text-sm leading-relaxed text-gray-500">
-                    {job.description}
-                  </p>
-                )}
-
-                <div className="mt-auto pt-5">
-
-                  {job.application_deadline && (
-                    <p className="mb-4 flex items-center gap-2 text-xs text-gray-500">
-
-                      <CalendarDays className="h-3.5 w-3.5" />
-
-                      Closes{" "}
-                      {new Date(
-                        job.application_deadline
-                      ).toLocaleDateString("en-GB", {
-                        day: "numeric",
-                        month: "short",
-                        year: "numeric",
-                      })}
-
+                  {job.description && (
+                    <p className="mt-4 hidden text-sm leading-relaxed text-gray-600 sm:line-clamp-2">
+                      {job.description}
                     </p>
                   )}
 
-                  <div className="flex items-center justify-between gap-3 border-t border-gray-200 pt-4">
-
-                    <span className="text-xs text-gray-500">
-                      {job.job_source === "external"
-                        ? "External Employer"
-                        : "BDI Opportunity"}
-                    </span>
-
-                    <span className="inline-flex items-center gap-2 text-sm font-semibold text-primary">
-                      View Job
-
-                      <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                    </span>
-
-                  </div>
+                  {deadline && (
+                    <p className="mt-3 text-xs text-gray-600">
+                      Closes: {deadline}
+                    </p>
+                  )}
                 </div>
 
+                {/* Job card footer */}
+
+                <div className="flex items-center justify-between gap-2 border-t border-gray-200 px-4 py-3 sm:px-5">
+
+                  {date ? (
+                    <span className="inline-flex items-center gap-1 text-xs text-gray-500">
+                      <Clock className="h-3 w-3 shrink-0" />
+                      {date}
+                    </span>
+                  ) : (
+                    <span />
+                  )}
+
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
+                    View opportunity
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </span>
+                </div>
               </Link>
             );
           })}
-
         </div>
       ) : (
-        <div className="rounded-lg border border-gray-200 bg-[#fdfbf6] px-5 py-14 text-center">
+        <div className="rounded-lg border border-gray-200 bg-[#fdfbf6] px-5 py-12 text-center">
 
-          <Search className="mx-auto mb-4 h-8 w-8 text-gray-400" />
+          <Search className="mx-auto mb-4 h-7 w-7 text-gray-400" />
 
-          <h3 className="font-serif text-xl text-primary-dark">
-            No Opportunities Found
-          </h3>
+          <h2 className="font-serif text-xl text-primary-dark">
+            No positions found
+          </h2>
 
-          <p className="mt-3 text-sm text-gray-500">
-            {hasFilters
+          <p className="mt-2 text-sm text-gray-500">
+            {hasActiveFilters
               ? "Try adjusting your search or filters."
-              : "Check back for new employment opportunities."}
+              : "Please check back for new opportunities."}
           </p>
 
-          {hasFilters && (
+          {hasActiveFilters && (
             <button
               type="button"
               onClick={clearFilters}
               className="mt-4 text-sm font-semibold text-primary hover:underline"
             >
-              Clear All Filters
+              Clear all filters
             </button>
           )}
-
         </div>
       )}
-
     </div>
   );
 }

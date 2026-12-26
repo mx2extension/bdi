@@ -1681,3 +1681,97 @@ body.bdi-admin-active [data-ai-chat-widget] {
     transform: none !important;
   }
 }
+/* =====================================================
+   EMPLOYER PORTAL — COMPACT PAGE INTRODUCTION
+===================================================== */
+
+.bdi-employer-portal {
+  background: var(--color-canvas, #f7f5ef);
+  min-width: 0;
+}
+
+/* Remove oversized hero backgrounds and spacing */
+
+.bdi-employer-portal
+:is(section, header, div[class*="bg-primary"])
+:has(h1):not(:has(form)) {
+  background: transparent !important;
+
+  color: var(--color-primary-dark, #092e22);
+
+  min-height: 0 !important;
+  height: auto !important;
+
+  padding-top: 24px !important;
+  padding-bottom: 24px !important;
+
+  margin-top: 0 !important;
+}
+
+/* Remove hero overlays */
+
+.bdi-employer-portal
+:is(section, header, div[class*="bg-primary"])
+:has(h1):not(:has(form))::before,
+
+.bdi-employer-portal
+:is(section, header, div[class*="bg-primary"])
+:has(h1):not(:has(form))::after {
+  display: none !important;
+}
+
+/* Main page heading */
+
+.bdi-employer-portal h1 {
+  font-family: var(--font-serif), Georgia, serif;
+
+  color: var(--color-primary-dark, #092e22) !important;
+
+  font-size: clamp(1.875rem, 3vw, 2.75rem) !important;
+
+  line-height: 1.15;
+
+  font-weight: 500;
+
+  margin-top: 12px !important;
+  margin-bottom: 10px !important;
+}
+
+/* Introduction text */
+
+.bdi-employer-portal
+:is(section, header, div[class*="bg-primary"])
+:has(h1):not(:has(form)) p {
+  color: var(--color-muted, #66716b) !important;
+
+  font-size: 1rem;
+
+  line-height: 1.6;
+
+  max-width: 680px;
+}
+
+/* Back to Careers link */
+
+.bdi-employer-portal a[href="/careers"] {
+  color: var(--color-primary, #0f4c3a) !important;
+
+  font-size: 0.875rem;
+
+  font-weight: 500;
+}
+
+/* Mobile spacing */
+
+@media (max-width: 640px) {
+  .bdi-employer-portal
+  :is(section, header, div[class*="bg-primary"])
+  :has(h1):not(:has(form)) {
+    padding-top: 18px !important;
+    padding-bottom: 18px !important;
+  }
+
+  .bdi-employer-portal h1 {
+    font-size: 1.875rem !important;
+  }
+}

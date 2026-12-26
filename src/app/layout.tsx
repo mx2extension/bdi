@@ -1,6 +1,9 @@
-
 import type { Metadata, Viewport } from "next";
-import { Inter, Playfair_Display } from "next/font/google";
+import {
+  Source_Sans_3,
+  Source_Serif_4,
+} from "next/font/google";
+
 import Script from "next/script";
 
 import "./globals.css";
@@ -11,19 +14,19 @@ import GlobalScrollConfig from "@/components/GlobalScrollConfig";
 import AiChatBox from "@/components/AiChatBox";
 
 // =========================================================
-// BDI — GLOBAL FONT CONFIGURATION
+// GLOBAL FONT CONFIGURATION
 // =========================================================
 
-const inter = Inter({
+const sourceSans = Source_Sans_3({
   subsets: ["latin"],
-  variable: "--font-inter",
+  variable: "--font-bdi-sans",
   display: "swap",
   preload: true,
 });
 
-const playfair = Playfair_Display({
+const sourceSerif = Source_Serif_4({
   subsets: ["latin"],
-  variable: "--font-playfair",
+  variable: "--font-bdi-serif",
   display: "swap",
   preload: true,
 });
@@ -44,13 +47,12 @@ const description =
 
 const logoUrl = `${siteUrl}/icon.png`;
 
-// Retain the existing image until a dedicated
-// social sharing banner is created.
 const ogImage = `${siteUrl}/icon.png`;
 
 const analyticsId = "G-9X11EKBXN0";
 
 // Advertising remains disabled until configured.
+
 const adsenseClient =
   process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID || "";
 
@@ -126,7 +128,6 @@ export const metadata: Metadata = {
   ],
 
   creator: siteName,
-
   publisher: siteName,
 
   category: "Economic Development",
@@ -134,9 +135,7 @@ export const metadata: Metadata = {
   classification:
     "Economic Development, Research, Investment, Public Policy and Enterprise",
 
-  // =======================================================
-  // OPEN GRAPH — SOCIAL SHARING
-  // =======================================================
+  // Open Graph
 
   openGraph: {
     title: siteTitle,
@@ -154,9 +153,7 @@ export const metadata: Metadata = {
     ],
   },
 
-  // =======================================================
-  // X / TWITTER SHARING
-  // =======================================================
+  // X / Twitter
 
   twitter: {
     card: "summary",
@@ -166,9 +163,7 @@ export const metadata: Metadata = {
     images: [ogImage],
   },
 
-  // =======================================================
-  // SEARCH ENGINE INDEXING
-  // =======================================================
+  // Search engine indexing
 
   robots: {
     index: true,
@@ -183,9 +178,7 @@ export const metadata: Metadata = {
     },
   },
 
-  // =======================================================
-  // BRAND ICONS
-  // =======================================================
+  // Brand icons
 
   icons: {
     icon: [
@@ -204,9 +197,7 @@ export const metadata: Metadata = {
     shortcut: "/icon.png",
   },
 
-  // =======================================================
-  // SEARCH ENGINE VERIFICATION
-  // =======================================================
+  // Search engine verification
 
   verification: {
     google: "google56c3cfd324f1de1b",
@@ -221,9 +212,7 @@ export const metadata: Metadata = {
       : {}),
   },
 
-  // =======================================================
-  // ADDITIONAL BROWSER SETTINGS
-  // =======================================================
+  // Browser settings
 
   formatDetection: {
     telephone: false,
@@ -348,7 +337,7 @@ export default function RootLayout({
   return (
     <html
       lang="en-NG"
-      className={`${inter.variable} ${playfair.variable}`}
+      className={`${sourceSans.variable} ${sourceSerif.variable}`}
     >
       <head>
         {/* Organization structured data */}
@@ -373,10 +362,7 @@ export default function RootLayout({
       </head>
 
       <body className="font-sans bg-canvas text-ink antialiased">
-        {/* ===============================================
-            GOOGLE ANALYTICS
-            Existing measurement ID preserved.
-            =============================================== */}
+        {/* GOOGLE ANALYTICS */}
 
         <Script
           src={`https://www.googletagmanager.com/gtag/js?id=${analyticsId}`}
@@ -395,19 +381,11 @@ export default function RootLayout({
             }
 
             gtag('js', new Date());
-
             gtag('config', '${analyticsId}');
           `}
         </Script>
 
-        {/* ===============================================
-            GOOGLE ADSENSE
-
-            Disabled by default.
-
-            Activate only after publisher configuration,
-            privacy and consent requirements are ready.
-            =============================================== */}
+        {/* GOOGLE ADSENSE */}
 
         {advertisingEnabled && (
           <Script
@@ -418,9 +396,7 @@ export default function RootLayout({
           />
         )}
 
-        {/* ===============================================
-            ACCESSIBILITY
-            =============================================== */}
+        {/* ACCESSIBILITY */}
 
         <a
           href="#main-content"
@@ -429,15 +405,11 @@ export default function RootLayout({
           Skip to main content
         </a>
 
-        {/* ===============================================
-            GLOBAL SCROLL CONFIGURATION
-            =============================================== */}
+        {/* GLOBAL SCROLL CONFIGURATION */}
 
         <GlobalScrollConfig />
 
-        {/* ===============================================
-            GLOBAL WEBSITE STRUCTURE
-            =============================================== */}
+        {/* GLOBAL WEBSITE STRUCTURE */}
 
         <div className="flex min-h-screen flex-col">
           <Header />
@@ -453,10 +425,7 @@ export default function RootLayout({
           <Footer />
         </div>
 
-        {/* ===============================================
-            BDI AI ASSISTANT
-            Existing chatbot preserved.
-            =============================================== */}
+        {/* BDI AI ASSISTANT */}
 
         <AiChatBox />
       </body>
