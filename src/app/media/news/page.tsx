@@ -1533,7 +1533,7 @@ export default async function NewsPage({
                 sidebarAd &&
                 articles.length > 0 && (
 
-                  <div className="hidden lg:block">
+                  <div className="hidden xl:block empty:hidden">
 
                     <AdSlot {...sidebarAd} />
 

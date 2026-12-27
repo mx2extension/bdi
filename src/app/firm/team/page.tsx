@@ -1,103 +1,241 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { FaLinkedin } from "react-icons/fa6";
 
 export const metadata: Metadata = {
-  title: "Our Team",
-  description: "Meet the leadership driving the Bauchi State Development Initiative's mandate for economic transformation.",
+  title: "Leadership Team",
+  description:
+    "Meet the leadership and professionals contributing to the Bauchi State Development Initiative's economic, technological and humanitarian development objectives.",
 };
 
 const team = [
   {
     name: "Mary Ngozichukwu Okorie",
-    role: "Director of Operations",
-    bio: "Manages internal operations, stakeholder engagement, and the seamless execution of BDI's programmatic interventions.",
-    image: "https://res.cloudinary.com/drnrbfltr/image/upload/v1783866068/c96ec03f-dc64-4451-a9de-55f781ed3f23.png",
-    linkedin: "https://www.linkedin.com/in/okorie-mary-ngozi/",
+    role: "Team ELI7 FOUNDATION",
+    bio:
+      "Oversees internal operations, stakeholder engagement and the coordination and implementation of BDI's development activities.",
+    image:
+      "https://res.cloudinary.com/drnrbfltr/image/upload/v1783866068/c96ec03f-dc64-4451-a9de-55f781ed3f23.png",
+    linkedin:
+      "https://www.linkedin.com/in/okorie-mary-ngozi/",
   },
   {
     name: "Hyicenth Munachi Nwauzor",
-    role: "President MX2 EXTENSION ENT.",
-    bio: "Oversees the identification, due diligence, and facilitation of high-value investment opportunities across agriculture, solid minerals, infrastructure sectors etc",
-    image: "https://res.cloudinary.com/drnrbfltr/image/upload/v1784630630/a978379a-ba83-424f-bba1-f0732d52608c.png",
-    linkedin: "https://www.linkedin.com/in/hyicenth-casa/",
+    role: "President, MX2 Extension ENT.",
+    bio:
+      "Oversees strategic investment identification, due diligence and the facilitation of opportunities across agriculture, solid minerals, infrastructure and other development sectors.",
+    image:
+      "https://res.cloudinary.com/drnrbfltr/image/upload/v1798041128/893c9a92-f101-4649-bd6f-f37f0500c58c.png",
+    linkedin:
+      "https://www.linkedin.com/in/hyicenth-casa/",
   },
   {
     name: "Chinemerem Nwankpa (King)",
-    role: "Product Manager, MX2 EXTENSION ENT.",
-    bio: "Leads the overarching strategy and execution of the Bauchi State Development Initiative, fostering global partnerships and aligning investments with the State Development Plan 2033.",
-    image: "https://res.cloudinary.com/drnrbfltr/image/upload/v1784635990/83a2bae1-5748-4734-99b7-a4462440607f.png",
-    linkedin: "https://www.linkedin.com/in/chinemerem-king-67a982248/",
+    role: "Product Manager, FindOneCampus",
+    bio:
+      "Contributes to the strategic direction and execution of BDI, technology and product development, institutional collaboration and the coordination of investment-related initiatives.",
+    image:
+      "https://res.cloudinary.com/drnrbfltr/image/upload/v1784635990/83a2bae1-5748-4734-99b7-a4462440607f.png",
+    linkedin:
+      "https://www.linkedin.com/in/chinemerem-king-67a982248/",
   },
   {
     name: "Amarachi Sunday",
-    role: "D.O.P Extend Love Initiative",
-    bio: "Responsible for data-driven insights, policy formulation, and ensuring BDI's initiatives align with global sustainable development standards.",
-    image: "https://res.cloudinary.com/drnrbfltr/image/upload/v1783866796/3e58da7f-1e04-49a9-9518-7910b7743888.png",
-    linkedin: "https://www.linkedin.com/in/amarachi-sunday-8b30891a6/",
+    role: "Executive Director, ELI7 FOUNDATION",
+    bio:
+      "Contributes to programme direction, data-driven insights, development strategy and the alignment of initiatives with inclusive and sustainable development objectives.",
+    image:
+      "https://res.cloudinary.com/drnrbfltr/image/upload/v1787737369/d2ab0c13-fa51-4d64-b2a3-765caa32c239.png",
+    linkedin:
+      "https://www.linkedin.com/in/amarachi-sunday-8b30891a6/",
   },
 ];
 
 export default function TeamPage() {
   return (
-    <main className="pb-24">
-      <div className="pt-32 min-h-[40vh] pb-20 relative bg-primary-dark flex items-center">
-        <div className="absolute inset-0 bg-gradient-to-r from-primary-dark/90 to-transparent z-10"></div>
-        <div className="absolute inset-0 z-[1] opacity-20">
-          <Image src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=1920&q=80" alt="Team" fill className="object-cover" unoptimized />
-        </div>
-        <div className="container mx-auto px-6 relative z-20">
-          <span className="text-accent text-xs font-semibold uppercase tracking-widest">The Firm</span>
-          <h1 className="font-serif text-6xl text-white mt-4">Leadership Team</h1>
-          <p className="text-white/70 text-lg mt-4 max-w-xl">The experts driving Bauchi's economic transformation.</p>
-        </div>
-      </div>
+    <main className="overflow-x-hidden bg-[#f7f5ef] text-gray-700">
 
-      <div className="container mx-auto px-6 py-24">
-        <div className="max-w-3xl mx-auto text-center mb-20">
-          <p className="text-gray-600 leading-relaxed text-lg">
-            Our leadership comprises seasoned professionals from finance, public administration, and international development. They bring a shared commitment to transparency, rigorous analysis, and the socio-economic upliftment of Bauchi State.
-          </p>
-        </div>
+      {/* Introduction */}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-12 max-w-5xl mx-auto">
+      <section className="mx-auto max-w-7xl px-6 pb-10 pt-8 sm:px-8 sm:pb-14 sm:pt-12">
+
+        <h1 className="font-serif text-4xl leading-tight text-primary-dark sm:text-5xl lg:text-6xl">
+          Leadership Team
+        </h1>
+
+        <p className="mt-6 max-w-3xl text-[15px] leading-[1.9] text-gray-600 sm:text-lg">
+
+          Our team brings together complementary capabilities
+          in strategic development, operations, entrepreneurship,
+          technology and humanitarian programmes to advance
+          BDI's long-term vision for Bauchi State.
+
+        </p>
+
+      </section>
+
+      {/* Leadership Directory */}
+
+      <section className="mx-auto max-w-7xl px-6 pb-12 sm:px-8 sm:pb-20">
+
+        <div className="grid gap-y-8 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-12 xl:grid-cols-4 xl:gap-8">
+
           {team.map((member) => (
-            <div key={member.name} className="group text-center">
-              <div className="relative w-48 h-48 mx-auto mb-8 overflow-hidden border border-gray-200">
+
+            <article
+              key={member.name}
+              className="grid grid-cols-[105px_minmax(0,1fr)] items-start gap-4 border-b border-gray-300/60 pb-7 sm:block sm:border-0 sm:pb-0"
+            >
+
+              {/* Original Portrait */}
+
+              <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#e5e9df]">
+
                 <Image
                   src={member.image}
                   alt={member.name}
                   fill
-                  className="object-cover object-top grayscale group-hover:grayscale-0 transition-all duration-500"
                   unoptimized
+                  sizes="(max-width: 639px) 105px, (max-width: 1279px) 50vw, 25vw"
+                  className="object-cover object-top"
                 />
+
               </div>
-              <h3 className="font-serif text-2xl text-gray-900 mb-1 group-hover:text-primary transition-colors">{member.name}</h3>
-              <p className="text-accent text-xs font-semibold uppercase tracking-widest mb-4">{member.role}</p>
-              <p className="text-sm text-gray-600 leading-relaxed">{member.bio}</p>
-              <a
-                href={member.linkedin}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center mt-5 w-9 h-9 rounded-full border border-gray-200 text-gray-400 hover:border-primary hover:text-primary transition-colors duration-300"
-                aria-label={`Connect with ${member.name} on LinkedIn`}
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
-                </svg>
-              </a>
-            </div>
+
+              {/* Member Information */}
+
+              <div className="min-w-0 sm:pt-5">
+
+                <h2 className="font-serif text-lg leading-tight text-primary-dark sm:text-2xl">
+
+                  {member.name}
+
+                </h2>
+
+                <p className="mt-2 text-xs font-medium leading-relaxed text-primary sm:text-sm">
+
+                  {member.role}
+
+                </p>
+
+                <p className="mt-3 text-xs leading-[1.85] text-gray-600 sm:mt-4 sm:text-sm">
+
+                  {member.bio}
+
+                </p>
+
+                {/* LinkedIn */}
+
+                <a
+                  href={member.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`View ${member.name} on LinkedIn`}
+                  className="mt-4 inline-flex items-center gap-2 text-primary transition-colors hover:text-primary-dark hover:underline"
+                >
+
+                  <FaLinkedin className="h-4 w-4 shrink-0" />
+
+                  <span className="text-xs font-medium">
+                    LinkedIn
+                  </span>
+
+                </a>
+
+              </div>
+
+            </article>
+
           ))}
+
         </div>
 
-        <div className="max-w-3xl mx-auto mt-24 p-12 bg-gray-50 border border-gray-100 text-center">
-          <h3 className="font-serif text-2xl text-gray-900 mb-4">Join the Team</h3>
-          <p className="text-gray-600 mb-8">We are always looking for talented individuals who share our vision for Bauchi State.</p>
-          <Link href="/careers" className="inline-block bg-primary text-white px-8 py-3 text-xs font-semibold uppercase tracking-widest hover:bg-primary-dark transition-colors">
-            View Open Positions
-          </Link>
+      </section>
+
+      {/* Institutional Leadership */}
+
+      <section className="bg-[#eaf0e8]">
+
+        <div className="mx-auto max-w-7xl px-6 py-10 sm:px-8 sm:py-14">
+
+          <div className="grid gap-6 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
+
+            <h2 className="font-serif text-3xl leading-tight text-primary-dark sm:text-4xl">
+              A Shared Commitment to Development
+            </h2>
+
+            <div className="space-y-4 text-[15px] leading-[1.9] text-gray-600">
+
+              <p>
+
+                BDI operates under the institutional leadership
+                of ELI7 Foundation, with strategic support
+                from MX2 Extension ENT. and collaboration
+                across its wider development ecosystem.
+
+              </p>
+
+              <p>
+
+                Our leadership approach is built around
+                responsible decision-making, collaboration,
+                transparency, inclusive participation and
+                long-term development.
+
+              </p>
+
+              <Link
+                href="/about/bdi"
+                className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline"
+              >
+                Learn More About BDI
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+
+            </div>
+
+          </div>
+
         </div>
-      </div>
+
+      </section>
+
+      {/* Careers */}
+
+      <section className="mx-auto max-w-7xl px-6 py-12 sm:px-8 sm:py-16">
+
+        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+
+          <div>
+
+            <h2 className="font-serif text-3xl text-primary-dark">
+              Work With Us
+            </h2>
+
+            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-gray-600">
+
+              We welcome individuals who share our commitment
+              to economic development, innovation, humanitarian
+              action and meaningful community impact.
+
+            </p>
+
+          </div>
+
+          <Link
+            href="/careers"
+            className="inline-flex shrink-0 items-center justify-center gap-3 self-start bg-primary px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-primary-dark lg:self-auto"
+          >
+            Explore Open Positions
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+
+        </div>
+
+      </section>
+
     </main>
   );
 }

@@ -32,8 +32,10 @@ const geoUrl =
 
 const socialUrls = {
   x: "https://x.com/bdi_investNGR",
+
   linkedin:
     "https://www.linkedin.com/company/bauchi-development-initiative-bdi/",
+
   youtube:
     "https://youtube.com/@BDI.investNGR",
 };
@@ -51,7 +53,7 @@ interface GeographyRenderProps {
 }
 
 // ======================================================
-// FOOTER NAVIGATION
+// FOOTER NAVIGATION TYPES
 // ======================================================
 
 interface FooterLink {
@@ -64,6 +66,10 @@ interface FooterGroup {
   title: string;
   links: FooterLink[];
 }
+
+// ======================================================
+// FOOTER NAVIGATION
+// ======================================================
 
 const footerGroups: FooterGroup[] = [
   {
@@ -86,8 +92,16 @@ const footerGroups: FooterGroup[] = [
         href: "/firm/team",
       },
       {
-        label: "Careers",
+        label: "Careers & Opportunities",
         href: "/careers",
+      },
+      {
+        label: "Post a Job",
+        href: "/careers/post-job",
+      },
+      {
+        label: "Manage Vacancy",
+        href: "/careers/manage-job",
       },
       {
         label: "Contact",
@@ -95,6 +109,7 @@ const footerGroups: FooterGroup[] = [
       },
     ],
   },
+
   {
     title: "Investment",
     links: [
@@ -128,6 +143,7 @@ const footerGroups: FooterGroup[] = [
       },
     ],
   },
+
   {
     title: "Development",
     links: [
@@ -149,6 +165,7 @@ const footerGroups: FooterGroup[] = [
       },
     ],
   },
+
   {
     title: "Media & Resources",
     links: [
@@ -170,6 +187,7 @@ const footerGroups: FooterGroup[] = [
       },
     ],
   },
+
   {
     title: "Collaborations",
     links: [
@@ -232,7 +250,7 @@ function YouTubeIcon() {
       className="h-5 w-5"
       aria-hidden="true"
     >
-      <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.376.505A3.016 3.016 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.376-.505a3.016 3.016 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+      <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.376.505a3.016 3.016 0 0 0-2.122 2.136C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.376-.505a3.016 3.016 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
     </svg>
   );
 }
@@ -247,7 +265,6 @@ function SocialLinks() {
 
   return (
     <div className="flex items-center gap-3">
-
       <a
         href={socialUrls.x}
         target="_blank"
@@ -280,7 +297,6 @@ function SocialLinks() {
       >
         <YouTubeIcon />
       </a>
-
     </div>
   );
 }
@@ -319,9 +335,8 @@ function FooterGlobe() {
 
       if (!width || !height) return;
 
-      // Calculate the full diagonal of the footer.
-      // This allows the sphere to cover every section
-      // without stretching or losing its proportions.
+      // Cover the entire footer without distorting
+      // the proportions of the sphere.
 
       const diagonal = Math.hypot(width, height);
 
@@ -376,7 +391,7 @@ function FooterGlobe() {
   }, []);
 
   // ====================================================
-  // ANIMATE ONLY WHEN FOOTER IS VISIBLE
+  // ANIMATE ONLY WHEN THE FOOTER IS VISIBLE
   // ====================================================
 
   useEffect(() => {
@@ -425,9 +440,8 @@ function FooterGlobe() {
     <div
       ref={globeRef}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-0 overflow-hidden select-none"
+      className="pointer-events-none absolute inset-0 z-0 select-none overflow-hidden"
     >
-
       {/* FULL-SIZE CENTRALISED SPHERE */}
 
       <div
@@ -438,7 +452,6 @@ function FooterGlobe() {
           opacity: 0.065,
         }}
       >
-
         <ComposableMap
           projection="geoOrthographic"
           projectionConfig={{
@@ -453,12 +466,9 @@ function FooterGlobe() {
             display: "block",
           }}
         >
-
           <Geographies geography={geoUrl}>
-
             {({ geographies }: GeographyRenderProps) =>
               geographies.map((geo: MapGeography) => (
-
                 <Geography
                   key={geo.rsmKey}
                   geography={geo}
@@ -477,16 +487,11 @@ function FooterGlobe() {
                     },
                   }}
                 />
-
               ))
             }
-
           </Geographies>
-
         </ComposableMap>
-
       </div>
-
     </div>
   );
 }
@@ -541,12 +546,7 @@ export default function Footer() {
   return (
     <footer className="relative isolate overflow-hidden bg-[#092E22] text-white">
 
-      {/* ==========================================
-          FULL FOOTER BACKGROUND
-
-          Covers the entire footer, including
-          newsletter, navigation and copyright.
-          ========================================== */}
+      {/* FULL FOOTER BACKGROUND */}
 
       <FooterGlobe />
 
@@ -562,42 +562,30 @@ export default function Footer() {
           id="bdi-newsletter"
           className="border-b border-white/15"
         >
-
           <div className="site-container py-12 lg:py-16">
-
             <div className="grid items-center gap-8 lg:grid-cols-[1fr_1fr] lg:gap-16">
 
               <div>
-
                 <p className="mb-3 text-xs font-medium uppercase tracking-wider text-white/65">
-
                   The Bauchi Development Brief
-
                 </p>
 
                 <h2 className="font-serif text-3xl font-semibold leading-tight text-white sm:text-4xl">
-
                   Stay informed. Stay connected.
-
                 </h2>
 
                 <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/70">
-
                   Receive updates on economic development,
                   investment opportunities, institutional
                   publications and strategic initiatives
                   across Bauchi State.
-
                 </p>
-
               </div>
 
               <div>
-
                 <NewsletterForm />
 
                 <p className="mt-3 text-xs leading-relaxed text-white/60">
-
                   Your information is handled in accordance
                   with our{" "}
 
@@ -605,20 +593,15 @@ export default function Footer() {
                     href="/privacy-policy"
                     className="text-white underline underline-offset-2"
                   >
-
                     Privacy Policy
-
                   </Link>
+
                   .
-
                 </p>
-
               </div>
 
             </div>
-
           </div>
-
         </section>
 
         {/* ==========================================
@@ -626,19 +609,15 @@ export default function Footer() {
             ========================================== */}
 
         <section className="border-b border-white/15">
-
           <div className="site-container py-12 lg:py-16">
-
             <div className="grid gap-10 lg:grid-cols-[1.3fr_1fr] lg:gap-20">
 
               <div>
-
                 <Link
                   href="/"
                   aria-label="BDI homepage"
                   className="inline-flex items-center"
                 >
-
                   <Image
                     src={logoUrl}
                     alt="Bauchi State Development Initiative"
@@ -647,58 +626,44 @@ export default function Footer() {
                     unoptimized
                     className="h-16 w-auto object-contain"
                   />
-
                 </Link>
 
                 <h2 className="mt-6 font-serif text-2xl font-semibold text-white sm:text-3xl">
-
                   Building a prosperous Bauchi.
-
                 </h2>
 
                 <p className="mt-4 max-w-xl text-sm leading-[1.9] text-white/70">
-
                   Bauchi State Development Initiative (BDI)
                   is a long-term development initiative
                   focused on advancing economic transformation,
                   investment, enterprise development,
                   research, innovation and strategic
                   partnerships across Bauchi State, Nigeria.
-
                 </p>
 
                 <div className="mt-6 flex items-center gap-2 text-sm text-white/70">
-
                   <MapPin
                     className="h-4 w-4 shrink-0"
                     strokeWidth={1.7}
                   />
 
                   Bauchi, Bauchi State, Nigeria
-
                 </div>
-
               </div>
 
               <div className="flex flex-col justify-center">
-
                 <h3 className="text-lg font-semibold text-white">
-
                   Connect with BDI
-
                 </h3>
 
                 <p className="mt-3 max-w-md text-sm leading-relaxed text-white/70">
-
                   Follow our institutional activities,
-                  development perspectives and investment updates.
-
+                  development perspectives and investment
+                  updates.
                 </p>
 
                 <div className="mt-6">
-
                   <SocialLinks />
-
                 </div>
 
                 <div className="mt-8 flex flex-wrap gap-x-8 gap-y-4">
@@ -707,32 +672,36 @@ export default function Footer() {
                     href="/contact"
                     className="inline-flex items-center gap-2 text-sm font-medium text-white transition-colors hover:text-[#F3E5AB]"
                   >
-
                     Partner with us
 
                     <ArrowRight className="h-4 w-4" />
-
                   </Link>
 
                   <Link
                     href="/advertise"
                     className="inline-flex items-center gap-2 text-sm font-medium text-white transition-colors hover:text-[#F3E5AB]"
                   >
-
                     Advertise with us
 
                     <ArrowRight className="h-4 w-4" />
+                  </Link>
 
+                  {/* POST A JOB */}
+
+                  <Link
+                    href="/careers/post-job"
+                    className="inline-flex items-center gap-2 text-sm font-medium text-[#F3E5AB] transition-colors hover:text-white"
+                  >
+                    Post a Job
+
+                    <ArrowRight className="h-4 w-4" />
                   </Link>
 
                 </div>
-
               </div>
 
             </div>
-
           </div>
-
         </section>
 
         {/* ==========================================
@@ -740,45 +709,35 @@ export default function Footer() {
             ========================================== */}
 
         <section className="border-b border-white/15">
-
           <div className="site-container py-12 lg:py-16">
 
             <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3 lg:grid-cols-5 lg:gap-x-8">
 
               {footerGroups.map((group) => (
-
                 <div key={group.title}>
 
                   <h3 className="mb-5 text-sm font-semibold text-white">
-
                     {group.title}
-
                   </h3>
 
                   <ul className="space-y-3">
 
                     {group.links.map((item) => (
-
-                      <li
-                        key={`${item.label}-${item.href}`}
-                      >
+                      <li key={`${item.label}-${item.href}`}>
 
                         <FooterNavigationLink item={item} />
 
                       </li>
-
                     ))}
 
                   </ul>
 
                 </div>
-
               ))}
 
             </div>
 
           </div>
-
         </section>
 
         {/* ==========================================
@@ -790,10 +749,8 @@ export default function Footer() {
           <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
 
             <p className="text-xs leading-relaxed text-white/65">
-
               © {currentYear} Bauchi State Development
               Initiative. All rights reserved.
-
             </p>
 
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -802,27 +759,21 @@ export default function Footer() {
                 href="/privacy-policy"
                 className="text-xs text-white/70 transition-colors hover:text-white"
               >
-
                 Privacy Policy
-
               </Link>
 
               <Link
                 href="/terms-of-use"
                 className="text-xs text-white/70 transition-colors hover:text-white"
               >
-
                 Terms of Use
-
               </Link>
 
               <Link
                 href="/faqs"
                 className="text-xs text-white/70 transition-colors hover:text-white"
               >
-
                 FAQs
-
               </Link>
 
             </div>
@@ -832,16 +783,13 @@ export default function Footer() {
           <div className="mt-6 flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
 
             <p className="max-w-3xl text-[11px] leading-relaxed text-white/50">
-
               Information published on this platform is
               intended for development, educational and
               informational purposes. BDI is not an official
               government website.
-
             </p>
 
             <p className="shrink-0 text-[11px] text-white/50">
-
               Designed by{" "}
 
               <a
@@ -850,9 +798,7 @@ export default function Footer() {
                 rel="noopener noreferrer"
                 className="font-semibold text-[#E85B45]"
               >
-
                 CRBVX
-
               </a>
 
             </p>
@@ -862,7 +808,6 @@ export default function Footer() {
         </div>
 
       </div>
-
     </footer>
   );
 }

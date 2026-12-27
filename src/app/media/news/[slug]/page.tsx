@@ -1601,7 +1601,7 @@ export default async function NewsDetail({
 
             {hasSidebarAd && sidebarAd && (
 
-              <div className="hidden lg:block">
+              <div className="hidden lg:block empty:hidden">
 
                 <AdSlot {...sidebarAd} />
 

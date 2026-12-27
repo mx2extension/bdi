@@ -1,348 +1,49 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import Link from "next/link";
+
 import {
   ArrowLeft,
-  ArrowRight,
-  Briefcase,
   CheckCircle2,
   Copy,
   Download,
-  Lock,
+  KeyRound,
   MessageCircle,
 } from "lucide-react";
+
 import { createClient } from "@/lib/supabase/client";
 
-type JobForm = {
-  employer_name: string;
-  employer_website: string;
-  title: string;
-  department: string;
-  description: string;
-  requirements: string;
-  location: string;
-  type: string;
-  workplace_type: string;
-  application_email: string;
-  application_phone: string;
-  application_url: string;
-  application_instructions: string;
-  application_deadline: string;
-};
+import CareerFormFields, {
+  emptyCareer,
+  readCareer,
+  careerPayload,
+} from "@/components/careers/CareerFormFields";
 
-type Receipt = {
-  reference: string;
-  management_code: string;
-};
-
-type ManagedJob = {
+type PortalResult = {
   ok: boolean;
-  reference: string;
-  status: string;
-  pending_action: string | null;
-  closed_at: string | null;
-  is_live: boolean;
-  rejection_reason: string | null;
-  job: Record<string, unknown>;
+  message?: string;
+  reference?: string;
+  management_code?: string;
+  status?: string;
+  pending_action?: string | null;
+  closed_at?: string | null;
+  is_live?: boolean;
+  rejection_reason?: string | null;
+  job?: unknown;
 };
 
-const emptyJob: JobForm = {
-  employer_name: "",
-  employer_website: "",
-  title: "",
-  department: "",
-  description: "",
-  requirements: "",
-  location: "",
-  type: "Full-time",
-  workplace_type: "On-site",
-  application_email: "",
-  application_phone: "",
-  application_url: "",
-  application_instructions: "",
-  application_deadline: "",
-};
-
-const whatsappNumber =
+const whatsapp =
   process.env.NEXT_PUBLIC_BDI_WHATSAPP || "2348149193063";
 
-const inputClass =
-  "w-full rounded-md border border-[#dcded7] bg-white px-4 py-3 text-sm text-gray-800 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/10";
+const fieldClass =
+  "w-full rounded-md border border-gray-200 bg-[#fdfbf6] p-3 text-sm outline-none focus:border-primary";
 
-const primaryButton =
-  "inline-flex items-center justify-center gap-2 rounded-md bg-primary px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-dark disabled:opacity-50";
+const buttonClass =
+  "inline-flex items-center justify-center gap-2 rounded-md bg-primary px-5 py-3 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50";
 
-function whatsappLink(message: string) {
-  return `https://wa.me/${whatsappNumber.replace(/\D/g, "")}?text=${encodeURIComponent(message)}`;
-}
-
-function toPayload(job: JobForm) {
-  return {
-    ...job,
-    requirements: job.requirements
-      .split("\n")
-      .map((item) => item.trim())
-      .filter(Boolean),
-
-    application_deadline: job.application_deadline
-      ? `${job.application_deadline}T23:59:59.999Z`
-      : null,
-  };
-}
-
-function fromPayload(data: Record<string, unknown>): JobForm {
-  const result = { ...emptyJob };
-
-  for (const key of Object.keys(emptyJob) as (keyof JobForm)[]) {
-    if (key === "requirements") {
-      result.requirements = Array.isArray(data.requirements)
-        ? data.requirements.join("\n")
-        : "";
-    } else if (key === "application_deadline") {
-      result.application_deadline = data[key]
-        ? String(data[key]).slice(0, 10)
-        : "";
-    } else {
-      result[key] = String(data[key] ?? emptyJob[key]);
-    }
-  }
-
-  return result;
-}
-
-function Field({
-  label,
-  value,
-  onChange,
-  placeholder,
-  required = false,
-  type = "text",
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  placeholder?: string;
-  required?: boolean;
-  type?: string;
-}) {
-  return (
-    <label className="block">
-      <span className="mb-2 block text-sm font-medium text-gray-800">
-        {label}
-        {required && <span className="text-red-600"> *</span>}
-      </span>
-
-      <input
-        type={type}
-        value={value}
-        required={required}
-        placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value)}
-        className={inputClass}
-      />
-    </label>
-  );
-}
-
-function JobFields({
-  job,
-  setJob,
-}: {
-  job: JobForm;
-  setJob: (job: JobForm) => void;
-}) {
-  const change = (key: keyof JobForm, value: string) =>
-    setJob({ ...job, [key]: value });
-
-  return (
-    <div className="space-y-8">
-      <section className="rounded-lg border border-[#dedfd7] bg-[#fdfbf6] p-5 sm:p-8">
-        <h2 className="mb-6 font-serif text-2xl text-primary-dark">
-          Organisation information
-        </h2>
-
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field
-            label="Organisation name"
-            value={job.employer_name}
-            onChange={(v) => change("employer_name", v)}
-            placeholder="Company or establishment name"
-            required
-          />
-
-          <Field
-            label="Organisation website"
-            value={job.employer_website}
-            onChange={(v) => change("employer_website", v)}
-            type="url"
-            placeholder="https://"
-          />
-        </div>
-      </section>
-
-      <section className="rounded-lg border border-[#dedfd7] bg-[#fdfbf6] p-5 sm:p-8">
-        <h2 className="mb-6 font-serif text-2xl text-primary-dark">
-          Vacancy details
-        </h2>
-
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field
-            label="Job title"
-            value={job.title}
-            onChange={(v) => change("title", v)}
-            required
-          />
-
-          <Field
-            label="Department"
-            value={job.department}
-            onChange={(v) => change("department", v)}
-          />
-
-          <Field
-            label="Job location"
-            value={job.location}
-            onChange={(v) => change("location", v)}
-            placeholder="City, state or country"
-            required
-          />
-
-          <label>
-            <span className="mb-2 block text-sm font-medium text-gray-800">
-              Employment type
-            </span>
-
-            <select
-              value={job.type}
-              onChange={(e) => change("type", e.target.value)}
-              className={inputClass}
-            >
-              {[
-                "Full-time",
-                "Part-time",
-                "Contract",
-                "Internship",
-                "Temporary",
-                "Volunteer",
-              ].map((type) => (
-                <option key={type}>{type}</option>
-              ))}
-            </select>
-          </label>
-
-          <label>
-            <span className="mb-2 block text-sm font-medium text-gray-800">
-              Workplace arrangement
-            </span>
-
-            <select
-              value={job.workplace_type}
-              onChange={(e) => change("workplace_type", e.target.value)}
-              className={inputClass}
-            >
-              <option>On-site</option>
-              <option>Remote</option>
-              <option>Hybrid</option>
-            </select>
-          </label>
-
-          <Field
-            label="Application deadline"
-            value={job.application_deadline}
-            onChange={(v) => change("application_deadline", v)}
-            type="date"
-          />
-
-          <label className="sm:col-span-2">
-            <span className="mb-2 block text-sm font-medium text-gray-800">
-              Job description *
-            </span>
-
-            <textarea
-              required
-              rows={7}
-              maxLength={16000}
-              value={job.description}
-              onChange={(e) => change("description", e.target.value)}
-              placeholder="Describe the role, responsibilities and expectations."
-              className={inputClass}
-            />
-          </label>
-
-          <label className="sm:col-span-2">
-            <span className="mb-2 block text-sm font-medium text-gray-800">
-              Requirements
-            </span>
-
-            <textarea
-              rows={5}
-              value={job.requirements}
-              onChange={(e) => change("requirements", e.target.value)}
-              placeholder="Enter each requirement on a separate line."
-              className={inputClass}
-            />
-          </label>
-        </div>
-      </section>
-
-      <section className="rounded-lg border border-[#dedfd7] bg-[#fdfbf6] p-5 sm:p-8">
-        <h2 className="font-serif text-2xl text-primary-dark">
-          Application information
-        </h2>
-
-        <p className="mb-6 mt-2 text-sm leading-relaxed text-gray-600">
-          Provide at least one contact method. These details will be
-          publicly available once your vacancy is approved.
-        </p>
-
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field
-            label="Application email"
-            value={job.application_email}
-            onChange={(v) => change("application_email", v)}
-            type="email"
-            placeholder="recruitment@company.com"
-          />
-
-          <Field
-            label="Application phone number"
-            value={job.application_phone}
-            onChange={(v) => change("application_phone", v)}
-            type="tel"
-          />
-
-          <div className="sm:col-span-2">
-            <Field
-              label="Application website"
-              value={job.application_url}
-              onChange={(v) => change("application_url", v)}
-              type="url"
-              placeholder="https://"
-            />
-          </div>
-
-          <label className="sm:col-span-2">
-            <span className="mb-2 block text-sm font-medium text-gray-800">
-              Additional application instructions
-            </span>
-
-            <textarea
-              rows={4}
-              maxLength={4000}
-              value={job.application_instructions}
-              onChange={(e) =>
-                change("application_instructions", e.target.value)
-              }
-              placeholder="Required documents, application process or additional information."
-              className={inputClass}
-            />
-          </label>
-        </div>
-      </section>
-    </div>
-  );
-}
+const secondaryClass =
+  "inline-flex items-center justify-center gap-2 rounded-md border border-gray-300 px-4 py-3 text-sm font-semibold text-primary";
 
 export default function EmployerJobPortal({
   mode,
@@ -351,40 +52,237 @@ export default function EmployerJobPortal({
 }) {
   const [supabase] = useState(() => createClient());
 
-  const [job, setJob] = useState<JobForm>({ ...emptyJob });
+  const [form, setForm] = useState(emptyCareer);
+
   const [contact, setContact] = useState({
     contact_name: "",
     contact_email: "",
     contact_phone: "",
   });
 
-  const [consent, setConsent] = useState(false);
   const [reference, setReference] = useState("");
   const [code, setCode] = useState("");
-  const [receipt, setReceipt] = useState<Receipt | null>(null);
-  const [managed, setManaged] = useState<ManagedJob | null>(null);
 
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [record, setRecord] = useState<PortalResult | null>(null);
+
+  const [receipt, setReceipt] = useState<{
+    reference: string;
+    code: string;
+  } | null>(null);
+
+  const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
 
-  const isManage = mode === "manage";
+  const isSubmit = mode === "submit";
 
-  async function copyText(value: string) {
+  const hasApplicationMethod = () =>
+    Boolean(
+      form.application_email.trim() ||
+      form.application_phone.trim() ||
+      form.application_url.trim()
+    );
+
+  const whatsappLink = (message: string) =>
+    `https://wa.me/${whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(
+      message
+    )}`;
+
+  const errorMessage = (error: unknown) =>
+    error instanceof Error
+      ? error.message
+      : "Something went wrong. Please try again.";
+
+  const submitJob = async (event: React.FormEvent) => {
+    event.preventDefault();
+
+    setError("");
+    setNotice("");
+
+    if (!hasApplicationMethod()) {
+      setError("Provide at least one application method.");
+      return;
+    }
+
+    setBusy(true);
+
+    try {
+      const { data, error } = await supabase.rpc(
+        "bdi_submit_job_with_inclusion",
+        {
+          p_payload: {
+            ...careerPayload(form),
+            contact_name: contact.contact_name.trim(),
+            contact_email: contact.contact_email.trim(),
+            contact_phone: contact.contact_phone.trim(),
+          },
+        }
+      );
+
+      const result = data as PortalResult | null;
+
+      if (error) throw new Error(error.message);
+
+      if (
+        !result?.ok ||
+        !result.reference ||
+        !result.management_code
+      ) {
+        throw new Error(
+          result?.message || "Unable to submit vacancy."
+        );
+      }
+
+      setReceipt({
+        reference: result.reference,
+        code: result.management_code,
+      });
+
+      setNotice("Your vacancy has been submitted for approval.");
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const manageRequest = async (
+    action: string,
+    payload: Record<string, unknown> | null = null
+  ) => {
+    const { data, error } = await supabase.rpc(
+      "bdi_manage_job_with_inclusion",
+      {
+        p_reference: reference.trim().toUpperCase(),
+        p_code: code.trim(),
+        p_action: action,
+        p_payload: payload,
+      }
+    );
+
+    if (error) throw new Error(error.message);
+
+    const result = data as PortalResult | null;
+
+    if (!result?.ok) {
+      throw new Error(
+        result?.message || "Unable to access vacancy."
+      );
+    }
+
+    return result;
+  };
+
+  const loadVacancy = async () => {
+    const result = await manageRequest("view");
+
+    setRecord(result);
+    setForm(readCareer(result.job));
+  };
+
+  const accessVacancy = async (event: React.FormEvent) => {
+    event.preventDefault();
+
+    setBusy(true);
+    setError("");
+    setNotice("");
+    setRecord(null);
+
+    try {
+      await loadVacancy();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const updateVacancy = async (event: React.FormEvent) => {
+    event.preventDefault();
+
+    if (!record) return;
+
+    if (!hasApplicationMethod()) {
+      setError("Provide at least one application method.");
+      return;
+    }
+
+    setBusy(true);
+    setError("");
+    setNotice("");
+
+    try {
+      const action = record.closed_at ? "reopen" : "update";
+
+      const result = await manageRequest(
+        action,
+        careerPayload(form)
+      );
+
+      setNotice(
+        result.message ||
+          "Your changes have been submitted for approval."
+      );
+
+      try {
+        await loadVacancy();
+      } catch {
+        setRecord(null);
+        setNotice(
+          "Your request was submitted. Re-enter your credentials to view its status."
+        );
+      }
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const closeVacancy = async () => {
+    if (
+      !window.confirm(
+        "Close this vacancy and remove it from public listings?"
+      )
+    ) {
+      return;
+    }
+
+    setBusy(true);
+    setError("");
+    setNotice("");
+
+    try {
+      const result = await manageRequest("close");
+
+      setNotice(result.message || "Vacancy closed.");
+
+      try {
+        await loadVacancy();
+      } catch {
+        setRecord(null);
+      }
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const copyText = async (value: string) => {
     try {
       await navigator.clipboard.writeText(value);
-      setNotice("Copied successfully.");
+      setNotice("Copied to clipboard.");
     } catch {
-      setError("Unable to copy automatically. Please copy the text manually.");
+      setNotice("Please select and copy the code manually.");
     }
-  }
+  };
 
-  async function downloadCodes() {
+  const downloadReceipt = async () => {
     if (!receipt) return;
 
     try {
-      const { default: JSZip } = await import("jszip");
-
+      const JSZip = (await import("jszip")).default;
       const zip = new JSZip();
 
       zip.file(
@@ -394,597 +292,385 @@ export default function EmployerJobPortal({
 
       zip.file(
         "Management-Code.txt",
-        receipt.management_code
+        receipt.code
       );
 
       zip.file(
         "Submission-Receipt.txt",
         [
-          "BAUCHI STATE DEVELOPMENT INITIATIVE",
-          "VACANCY SUBMISSION RECEIPT",
-          "",
+          "Bauchi State Development Initiative",
+          `Vacancy: ${form.title}`,
+          `Employer: ${form.employer_name}`,
           `Reference: ${receipt.reference}`,
-          `Organisation: ${job.employer_name}`,
-          `Vacancy: ${job.title}`,
-          `Submitted: ${new Date().toLocaleString()}`,
-          "Status: Awaiting administrative review",
-          "",
-          "This receipt is not confirmation of approval.",
+          "Status: Submitted for review",
         ].join("\n")
       );
 
       zip.file(
         "Management-Instructions.txt",
         [
+          "Keep your management code private.",
           "Visit https://mx2bdi.com/careers/manage-job",
-          "",
-          "Enter your vacancy reference and private management code.",
-          "You can request updates or republication.",
-          "All updates require BDI approval.",
-          "You can close your vacancy immediately.",
-          "",
-          "Keep your management code confidential.",
-          "Do not send your management code through WhatsApp.",
-          "",
-          `For recovery, contact BDI at https://wa.me/${whatsappNumber}`,
+          "Enter your vacancy reference and management code.",
+          "Contact BDI on WhatsApp if you lose your code.",
         ].join("\n")
       );
 
       const blob = await zip.generateAsync({ type: "blob" });
+
       const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
 
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `${receipt.reference}-Credentials.zip`;
+      anchor.href = url;
+      anchor.download = `${receipt.reference}.zip`;
+      anchor.click();
 
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch {
-      setError("Unable to download the ZIP file. Please copy your codes.");
-    }
-  }
-
-  async function submitJob(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setError("");
-    setNotice("");
-
-    if (!consent) {
-      setError("Please accept the submission terms.");
-      return;
-    }
-
-    setLoading(true);
-
-    try {
-      const { data, error } = await supabase.rpc("bdi_submit_job", {
-        p_payload: {
-          ...toPayload(job),
-          ...contact,
-          consent_given: consent,
-        },
-      });
-
-      if (error) throw error;
-      if (!data?.reference || !data?.management_code) {
-        throw new Error("Unable to obtain your submission credentials.");
-      }
-
-      setReceipt(data);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (err) {
-      setError(
-        typeof err === "object" && err !== null && "message" in err
-          ? String(err.message)
-          : "Unable to submit vacancy."
-      );
-    } finally {
-      setLoading(false);
+      setError(errorMessage(err));
     }
-  }
-
-  async function manageJob(
-    action: "view" | "update" | "close" | "reopen"
-  ) {
-    setError("");
-    setNotice("");
-
-    if (action === "close") {
-      const confirmed = window.confirm(
-        "Close this vacancy? It will disappear from public listings immediately."
-      );
-
-      if (!confirmed) return;
-    }
-
-    setLoading(true);
-
-    try {
-      const { data, error } = await supabase.rpc("bdi_manage_job", {
-        p_reference: reference.trim(),
-        p_code: code.trim(),
-        p_action: action,
-
-        p_payload:
-          action === "update" || action === "reopen"
-            ? toPayload(job)
-            : null,
-      });
-
-      if (error) throw error;
-      if (!data?.ok) {
-        throw new Error(data?.message || "Unable to access vacancy.");
-      }
-
-      setManaged(data);
-
-      if (data.job) {
-        setJob(fromPayload(data.job));
-      }
-
-      if (action === "close") {
-        setNotice("Your vacancy has been closed successfully.");
-      }
-
-      if (action === "update" || action === "reopen") {
-        setNotice(
-          "Your request has been submitted to BDI for approval."
-        );
-      }
-
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } catch (err) {
-      setError(
-        typeof err === "object" && err !== null && "message" in err
-          ? String(err.message)
-          : "Unable to process your request."
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  const expeditedLink = whatsappLink(
-    [
-      "Hello BDI,",
-      "",
-      "I would like to request an expedited review of my vacancy.",
-      "",
-      `Reference: ${receipt?.reference || managed?.reference || reference}`,
-      `Organisation: ${job.employer_name}`,
-      `Vacancy: ${job.title}`,
-      `Request: ${managed?.pending_action || "New vacancy"}`,
-    ].join("\n")
-  );
+  };
 
   return (
-    <div className="min-h-screen bg-[#f7f5ef]">
-      <section className="bg-primary-dark px-6 pb-14 pt-36 text-white">
-        <div className="mx-auto max-w-6xl">
-          <Link
-            href="/careers"
-            className="mb-7 inline-flex items-center gap-2 text-sm text-white/70 hover:text-white"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Careers and opportunities
-          </Link>
+    <div className="min-h-screen bg-canvas px-4 pb-16 pt-6 sm:px-6 sm:pt-8">
+      <div className="mx-auto max-w-3xl">
 
-          <h1 className="font-serif text-4xl sm:text-5xl">
-            {isManage ? "Manage your vacancy" : "Post an opportunity"}
-          </h1>
+        <Link
+          href="/careers"
+          className="mb-5 inline-flex items-center gap-2 text-sm text-primary hover:underline"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Careers & Opportunities
+        </Link>
 
-          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-white/75 sm:text-base">
-            {isManage
-              ? "Access your vacancy, submit changes for review or close applications."
-              : "Connect your organisation with job seekers across Bauchi, Nigeria and beyond."}
-          </p>
-        </div>
-      </section>
+        <h1 className="font-serif text-3xl text-primary-dark sm:text-4xl">
+          {isSubmit
+            ? "Post an opportunity"
+            : "Manage your vacancy"}
+        </h1>
 
-      <div className="mx-auto max-w-5xl px-5 py-12 sm:px-8">
+        <p className="mb-6 mt-3 text-sm leading-relaxed text-gray-600 sm:text-base">
+          {isSubmit
+            ? "Connect your organisation with job seekers across Bauchi, Nigeria and beyond."
+            : "Access, update or close your existing opportunity."}
+        </p>
+
         {error && (
-          <div
-            role="alert"
-            className="mb-6 rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700"
-          >
+          <div role="alert" className="mb-5 rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">
             {error}
           </div>
         )}
 
         {notice && (
-          <div
-            role="status"
-            className="mb-6 rounded-md border border-green-200 bg-green-50 p-4 text-sm text-green-800"
-          >
+          <div role="status" className="mb-5 rounded-md bg-green-50 p-4 text-sm text-green-800">
             {notice}
           </div>
         )}
 
-        {!isManage && receipt ? (
-          <div className="mx-auto max-w-2xl rounded-xl border border-[#dedfd7] bg-[#fdfbf6] p-6 sm:p-10">
-            <CheckCircle2 className="mb-5 h-12 w-12 text-primary" />
+        {isSubmit && !receipt && (
+          <form onSubmit={submitJob} className="space-y-6">
+            <CareerFormFields
+              form={form}
+              setForm={setForm}
+              external
+            />
 
-            <h2 className="font-serif text-3xl text-primary-dark">
-              Submission received
-            </h2>
-
-            <p className="mt-3 text-sm leading-relaxed text-gray-600">
-              Your vacancy is awaiting review. Save both credentials below
-              before leaving this page.
-            </p>
-
-            <div className="mt-8 space-y-4">
-              {[
-                {
-                  label: "Vacancy reference",
-                  value: receipt.reference,
-                },
-                {
-                  label: "Private management code",
-                  value: receipt.management_code,
-                },
-              ].map((item) => (
-                <div
-                  key={item.label}
-                  className="rounded-md border border-gray-200 bg-white p-4"
-                >
-                  <p className="mb-2 text-sm text-gray-500">
-                    {item.label}
-                  </p>
-
-                  <div className="flex items-center justify-between gap-3">
-                    <code className="min-w-0 select-all break-all font-mono text-sm font-semibold text-primary-dark">
-                      {item.value}
-                    </code>
-
-                    <button
-                      type="button"
-                      onClick={() => copyText(item.value)}
-                      className="shrink-0 rounded border border-gray-200 p-2 text-primary hover:bg-gray-50"
-                      aria-label={`Copy ${item.label}`}
-                    >
-                      <Copy className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-6 flex flex-wrap gap-3">
-              <button
-                onClick={() =>
-                  copyText(
-                    `Reference: ${receipt.reference}\nManagement code: ${receipt.management_code}`
-                  )
-                }
-                className="inline-flex items-center gap-2 rounded-md border border-gray-300 px-5 py-3 text-sm font-medium text-primary"
-              >
-                <Copy className="h-4 w-4" />
-                Copy both codes
-              </button>
-
-              <button onClick={downloadCodes} className={primaryButton}>
-                <Download className="h-4 w-4" />
-                Download credentials
-              </button>
-            </div>
-
-            <div className="mt-7 rounded-md bg-[#eeeee5] p-4 text-sm leading-relaxed text-gray-700">
-              <Lock className="mb-2 h-5 w-5 text-primary" />
-              Keep your private management code confidential. BDI cannot
-              retrieve the original code. If it is lost, contact us for
-              ownership verification and a replacement.
-            </div>
-
-            <a
-              href={expeditedLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline"
-            >
-              <MessageCircle className="h-5 w-5" />
-              Request an expedited review on WhatsApp
-            </a>
-
-            <p className="mt-2 text-xs leading-relaxed text-gray-500">
-              An expedited review does not guarantee approval.
-            </p>
-
-            <Link
-              href="/careers/manage-job"
-              className="mt-8 flex items-center gap-2 text-sm font-semibold text-primary"
-            >
-              Manage your vacancy
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-        ) : isManage && !managed ? (
-          <div className="mx-auto max-w-lg rounded-xl border border-[#dedfd7] bg-[#fdfbf6] p-6 sm:p-9">
-            <Lock className="mb-5 h-9 w-9 text-primary" />
-
-            <h2 className="font-serif text-2xl text-primary-dark">
-              Access vacancy
-            </h2>
-
-            <p className="mb-6 mt-3 text-sm text-gray-600">
-              Enter the two credentials you received when submitting your job.
-            </p>
-
-            <form
-              className="space-y-5"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void manageJob("view");
-              }}
-            >
-              <Field
-                label="Vacancy reference"
-                value={reference}
-                onChange={setReference}
-                placeholder="BDI-JOB-..."
-                required
-              />
-
-              <Field
-                label="Private management code"
-                value={code}
-                onChange={setCode}
-                type="password"
-                required
-              />
-
-              <button
-                type="submit"
-                disabled={loading}
-                className={`${primaryButton} w-full`}
-              >
-                {loading ? "Checking..." : "Access vacancy"}
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            </form>
-
-            <div className="mt-7 border-t border-gray-200 pt-6">
-              <h3 className="text-sm font-semibold text-gray-800">
-                Lost your management code?
-              </h3>
-
-              <p className="mb-4 mt-2 text-sm leading-relaxed text-gray-600">
-                Contact BDI for manual ownership verification.
-                Recovery may be subject to an administrative fee.
-              </p>
-
-              <a
-                href={whatsappLink(
-                  `Hello BDI, I need help recovering access to my vacancy.${reference ? `\nReference: ${reference}` : ""}`
-                )}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-sm font-semibold text-primary"
-              >
-                <MessageCircle className="h-5 w-5" />
-                Contact BDI on WhatsApp
-              </a>
-            </div>
-          </div>
-        ) : isManage && managed ? (
-          <div>
-            <div className="mb-8 rounded-lg border border-[#dedfd7] bg-[#fdfbf6] p-6">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <p className="text-xs text-gray-500">
-                    {managed.reference}
-                  </p>
-
-                  <h2 className="mt-2 font-serif text-2xl text-primary-dark">
-                    {job.title}
-                  </h2>
-
-                  <p className="mt-1 text-sm text-gray-600">
-                    {job.employer_name}
-                  </p>
-                </div>
-
-                <span className="rounded-md bg-[#eeeee5] px-3 py-2 text-sm font-semibold text-primary-dark">
-                  {managed.pending_action
-                    ? "Awaiting review"
-                    : managed.closed_at
-                      ? "Closed"
-                      : managed.is_live
-                        ? "Published"
-                        : managed.status === "rejected"
-                          ? "Not approved"
-                          : "Not published"}
-                </span>
-              </div>
-
-              {managed.pending_action && (
-                <div className="mt-5 text-sm">
-                  <p className="mb-3 leading-relaxed text-gray-600">
-                    {managed.is_live
-                      ? "Your existing approved vacancy remains live while we review your changes."
-                      : "Your vacancy will not be published until approved."}
-                  </p>
-
-                  <a
-                    href={expeditedLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 font-semibold text-primary"
-                  >
-                    <MessageCircle className="h-4 w-4" />
-                    Request expedited review
-                  </a>
-                </div>
-              )}
-
-              {managed.rejection_reason && (
-                <p className="mt-4 rounded bg-red-50 p-3 text-sm text-red-700">
-                  Review feedback: {managed.rejection_reason}
-                </p>
-              )}
-            </div>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-
-                void manageJob(
-                  managed.closed_at ? "reopen" : "update"
-                );
-              }}
-            >
-              <JobFields job={job} setJob={setJob} />
-
-              <div className="mt-7 flex flex-wrap gap-3">
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className={primaryButton}
-                >
-                  {loading
-                    ? "Processing..."
-                    : managed.closed_at
-                      ? "Request republication"
-                      : "Submit changes for approval"}
-                </button>
-
-                {!managed.closed_at && (
-                  <button
-                    type="button"
-                    disabled={loading}
-                    onClick={() => void manageJob("close")}
-                    className="rounded-md border border-red-200 px-5 py-3 text-sm font-semibold text-red-700 hover:bg-red-50"
-                  >
-                    Close vacancy
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setManaged(null);
-                    setCode("");
-                    setReference("");
-                    setJob({ ...emptyJob });
-                    setNotice("");
-                    setError("");
-                  }}
-                  className="rounded-md border border-gray-300 px-5 py-3 text-sm text-gray-600"
-                >
-                  Exit management
-                </button>
-              </div>
-            </form>
-          </div>
-        ) : (
-          <form onSubmit={submitJob}>
-            <div className="mb-8 flex items-start gap-3 rounded-lg bg-[#eaece3] p-5">
-              <Briefcase className="mt-1 h-5 w-5 shrink-0 text-primary" />
-
-              <p className="text-sm leading-relaxed text-gray-700">
-                Vacancies are reviewed before publication. You will receive
-                a unique reference and management code immediately after
-                submission. No employer account is required.
-              </p>
-            </div>
-
-            <JobFields job={job} setJob={setJob} />
-
-            <section className="mt-8 rounded-lg border border-[#dedfd7] bg-[#fdfbf6] p-5 sm:p-8">
-              <h2 className="font-serif text-2xl text-primary-dark">
+            <section className="space-y-4 rounded-lg border border-gray-200 bg-[#fdfbf6] p-4 sm:p-6">
+              <h2 className="font-serif text-xl text-primary-dark">
                 Employer verification
               </h2>
 
-              <p className="mb-6 mt-2 text-sm leading-relaxed text-gray-600">
-                These contact details are private and will only be used
-                by BDI for administration, verification and recovery.
+              <p className="text-sm text-gray-600">
+                These contact details are for BDI verification
+                and management code recovery, not public display.
               </p>
 
-              <div className="grid gap-5 sm:grid-cols-2">
-                <Field
-                  label="Contact person"
-                  value={contact.contact_name}
-                  onChange={(v) =>
-                    setContact({ ...contact, contact_name: v })
-                  }
-                  required
-                />
+              <label className="block text-sm">
+                Contact name *
 
-                <Field
-                  label="Contact email"
-                  value={contact.contact_email}
-                  onChange={(v) =>
-                    setContact({ ...contact, contact_email: v })
-                  }
-                  type="email"
-                  required
-                />
-
-                <Field
-                  label="Contact phone number"
-                  value={contact.contact_phone}
-                  onChange={(v) =>
-                    setContact({ ...contact, contact_phone: v })
-                  }
-                  type="tel"
-                  required
-                />
-              </div>
-
-              <label className="mt-7 flex items-start gap-3 text-sm leading-relaxed text-gray-600">
                 <input
-                  type="checkbox"
                   required
-                  checked={consent}
-                  onChange={(e) => setConsent(e.target.checked)}
-                  className="mt-1 h-4 w-4 shrink-0 accent-primary"
+                  value={contact.contact_name}
+                  onChange={(e) =>
+                    setContact({
+                      ...contact,
+                      contact_name: e.target.value,
+                    })
+                  }
+                  className={`${fieldClass} mt-2`}
                 />
+              </label>
 
-                <span>
-                  I confirm that I am authorised to submit this vacancy
-                  and that the information provided is accurate. I agree
-                  to the BDI{" "}
-                  <Link
-                    href="/terms-of-use"
-                    target="_blank"
-                    className="text-primary underline"
-                  >
-                    Terms of Use
-                  </Link>{" "}
-                  and{" "}
-                  <Link
-                    href="/privacy-policy"
-                    target="_blank"
-                    className="text-primary underline"
-                  >
-                    Privacy Policy
-                  </Link>
-                  .
-                </span>
+              <label className="block text-sm">
+                Email *
+
+                <input
+                  required
+                  type="email"
+                  value={contact.contact_email}
+                  onChange={(e) =>
+                    setContact({
+                      ...contact,
+                      contact_email: e.target.value,
+                    })
+                  }
+                  className={`${fieldClass} mt-2`}
+                />
+              </label>
+
+              <label className="block text-sm">
+                Phone *
+
+                <input
+                  required
+                  type="tel"
+                  value={contact.contact_phone}
+                  onChange={(e) =>
+                    setContact({
+                      ...contact,
+                      contact_phone: e.target.value,
+                    })
+                  }
+                  className={`${fieldClass} mt-2`}
+                />
               </label>
             </section>
 
-            <div className="mt-8 flex flex-wrap items-center gap-5">
+            <button
+              disabled={busy}
+              type="submit"
+              className={`${buttonClass} w-full`}
+            >
+              {busy ? "Submitting..." : "Submit for approval"}
+            </button>
+          </form>
+        )}
+
+        {receipt && (
+          <section className="space-y-5 rounded-lg border border-gray-200 bg-[#fdfbf6] p-5 sm:p-8">
+            <CheckCircle2 className="h-10 w-10 text-primary" />
+
+            <h2 className="font-serif text-2xl text-primary-dark">
+              Submission received
+            </h2>
+
+            <p className="text-sm text-gray-600">
+              Save these credentials securely. You will need
+              them to update or close your vacancy.
+            </p>
+
+            {[
+              {
+                label: "Vacancy reference",
+                value: receipt.reference,
+              },
+              {
+                label: "Private management code",
+                value: receipt.code,
+              },
+            ].map((item) => (
+              <div
+                key={item.label}
+                className="rounded-md border border-gray-200 p-4"
+              >
+                <p className="text-xs text-gray-500">
+                  {item.label}
+                </p>
+
+                <div className="mt-2 flex items-center justify-between gap-3">
+                  <code className="break-all text-primary-dark">
+                    {item.value}
+                  </code>
+
+                  <button
+                    type="button"
+                    aria-label={`Copy ${item.label}`}
+                    onClick={() => copyText(item.value)}
+                  >
+                    <Copy className="h-5 w-5 text-primary" />
+                  </button>
+                </div>
+              </div>
+            ))}
+
+            <button
+              type="button"
+              onClick={downloadReceipt}
+              className={`${buttonClass} w-full`}
+            >
+              <Download className="h-4 w-4" />
+              Download credentials ZIP
+            </button>
+
+            <a
+              href={whatsappLink(
+                `Hello BDI, I have submitted vacancy ${receipt.reference}. Please review my submission.`
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${secondaryClass} w-full`}
+            >
+              <MessageCircle className="h-4 w-4" />
+              Request faster review
+            </a>
+
+            <Link
+              href="/careers/manage-job"
+              className="block text-center text-sm font-semibold text-primary"
+            >
+              Manage vacancy
+            </Link>
+          </section>
+        )}
+
+        {!isSubmit && !record && (
+          <form
+            onSubmit={accessVacancy}
+            className="space-y-5 rounded-lg border border-gray-200 bg-[#fdfbf6] p-5 sm:p-6"
+          >
+            <KeyRound className="h-6 w-6 text-primary" />
+
+            <label className="block text-sm">
+              Vacancy reference
+
+              <input
+                required
+                value={reference}
+                onChange={(e) =>
+                  setReference(e.target.value)
+                }
+                className={`${fieldClass} mt-2`}
+              />
+            </label>
+
+            <label className="block text-sm">
+              Management code
+
+              <input
+                required
+                type="password"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                className={`${fieldClass} mt-2`}
+              />
+            </label>
+
+            <button
+              disabled={busy}
+              type="submit"
+              className={`${buttonClass} w-full`}
+            >
+              {busy ? "Verifying..." : "Access vacancy"}
+            </button>
+
+            <a
+              href={whatsappLink(
+                `Hello BDI, I need help recovering my vacancy management code. Reference: ${reference.trim() || "Not available"}`
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 text-sm font-medium text-primary"
+            >
+              <MessageCircle className="h-4 w-4" />
+              Lost your code? Contact BDI on WhatsApp
+            </a>
+          </form>
+        )}
+
+        {!isSubmit && record && (
+          <div className="space-y-6">
+            <section className="rounded-lg border border-gray-200 bg-[#fdfbf6] p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs text-gray-500">
+                    {record.reference || reference}
+                  </p>
+
+                  <h2 className="mt-1 font-serif text-xl text-primary-dark">
+                    {form.title}
+                  </h2>
+                </div>
+
+                <span className="text-sm font-semibold text-primary">
+                  {record.closed_at
+                    ? "Closed"
+                    : record.pending_action
+                    ? "Pending review"
+                    : record.is_live
+                    ? "Published"
+                    : record.status || "Under review"}
+                </span>
+              </div>
+
+              {record.rejection_reason && (
+                <p className="mt-3 text-sm text-red-700">
+                  {record.rejection_reason}
+                </p>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setRecord(null);
+                  setCode("");
+                  setNotice("");
+                  setError("");
+                  setForm(emptyCareer());
+                }}
+                className="mt-4 text-sm text-gray-600 underline"
+              >
+                Exit vacancy management
+              </button>
+            </section>
+
+            <form
+              onSubmit={updateVacancy}
+              className="space-y-6"
+            >
+              <CareerFormFields
+                form={form}
+                setForm={setForm}
+                external
+              />
+
               <button
                 type="submit"
-                disabled={loading}
-                className={primaryButton}
+                disabled={busy}
+                className={`${buttonClass} w-full`}
               >
-                {loading ? "Submitting..." : "Submit vacancy for review"}
-                <ArrowRight className="h-4 w-4" />
+                {busy
+                  ? "Submitting..."
+                  : record.closed_at
+                  ? "Request reopening"
+                  : "Submit changes for approval"}
               </button>
+            </form>
 
-              <Link
-                href="/careers/manage-job"
-                className="text-sm font-semibold text-primary"
+            {record.pending_action && (
+              <a
+                href={whatsappLink(
+                  `Hello BDI, please review my vacancy request for ${record.reference || reference}.`
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`${secondaryClass} w-full`}
               >
-                Already submitted a vacancy?
-              </Link>
-            </div>
-          </form>
+                <MessageCircle className="h-4 w-4" />
+                Request faster review
+              </a>
+            )}
+
+            {!record.closed_at && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={closeVacancy}
+                className="w-full rounded-md border border-red-200 px-4 py-3 text-sm font-semibold text-red-700 disabled:opacity-50"
+              >
+                Close vacancy
+              </button>
+            )}
+          </div>
         )}
       </div>
     </div>

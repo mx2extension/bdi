@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { createClient } from "@/lib/supabase/server";
+import { resolveAdvertisements } from "@/lib/advertising";
 
 import JobFilters from "@/components/careers/JobFilters";
-import FindOneCampusAd from "@/components/careers/FindOneCampusAd";
+import AdSlot from "@/components/AdSlot";
 
 import {
   Plus,
@@ -26,14 +27,22 @@ export const metadata: Metadata = {
 export default async function CareersPage() {
   const supabase = await createClient();
 
-  const { data, error } = await supabase
-    .from("careers")
-    .select("*")
-    .eq("is_published", true)
-    .eq("review_status", "approved")
-    .order("created_at", {
-      ascending: false,
-    });
+  const [careersRes, advertisements] = await Promise.all([
+    supabase
+      .from("careers")
+      .select("*")
+      .eq("is_published", true)
+      .eq("review_status", "approved")
+      .order("created_at", {
+        ascending: false,
+      }),
+
+    resolveAdvertisements([
+      "opportunities_leaderboard",
+    ]),
+  ]);
+
+  const { data, error } = careersRes;
 
   const careers = (data || []).filter(
     (job) =>
@@ -42,11 +51,19 @@ export default async function CareersPage() {
         Date.now()
   );
 
+  const careersAd =
+    advertisements.opportunities_leaderboard;
+
+  const hasCareersAd = Boolean(
+    careersAd?.enabled &&
+      (careersAd.directAd || careersAd.slotId)
+  );
+
   return (
     <div className="min-h-screen bg-[#f7f5ef] pb-16 pt-6 sm:pt-8">
 
       {/* =========================================
-          COMPACT CAREERS HEADING
+          CAREERS HEADING
       ========================================= */}
 
       <section className="mx-auto max-w-7xl px-5 sm:px-8">
@@ -65,7 +82,7 @@ export default async function CareersPage() {
             </p>
           </div>
 
-          {/* Compact employer controls */}
+          {/* Employer Controls */}
 
           <div className="flex flex-wrap items-center gap-3">
 
@@ -109,11 +126,20 @@ export default async function CareersPage() {
           <JobFilters careers={careers} />
         )}
 
+        {/* =========================================
+            DYNAMIC ADVERTISEMENT
+        ========================================= */}
+
+        {hasCareersAd && careersAd && (
+          <div className="mt-8 empty:hidden">
+            <AdSlot {...careersAd} />
+          </div>
+        )}
+
       </section>
 
       {/* =========================================
           WORKING AT BDI
-          Moved below opportunities
       ========================================= */}
 
       <section className="mx-auto mt-20 max-w-7xl px-5 sm:px-8">
@@ -204,10 +230,6 @@ export default async function CareersPage() {
 
         </div>
       </section>
-
-      {/* TEMPORARY FINDoNECAMPUS PROMOTION */}
-
-      <FindOneCampusAd />
 
     </div>
   );

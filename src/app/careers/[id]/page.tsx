@@ -1,58 +1,112 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-
-import { createClient } from "@/lib/supabase/server";
+import Link from "next/link";
 
 import {
   ArrowLeft,
   ArrowUpRight,
-  Briefcase,
-  Building2,
-  CalendarDays,
-  Mail,
   MapPin,
+  Briefcase,
+  Mail,
   Phone,
+  CalendarDays,
   Wifi,
+  Building2,
 } from "lucide-react";
 
-export const dynamic = "force-dynamic";
+import { createClient } from "@/lib/supabase/server";
+import { resolveAdvertisements } from "@/lib/advertising";
 
-type Props = {
-  params: Promise<{ id: string }>;
-};
+import AdSlot from "@/components/AdSlot";
 
-async function getJob(id: string) {
+import {
+  InclusionBadge,
+  InclusionDetails,
+} from "@/components/careers/InclusionFields";
+
+import { normalizeInclusion } from "@/lib/career-inclusion";
+
+// ======================================================
+// FETCH APPROVED OPPORTUNITY
+// ======================================================
+
+async function getCareer(id: string) {
   const supabase = await createClient();
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("careers")
     .select("*")
     .eq("id", id)
     .eq("is_published", true)
     .eq("review_status", "approved")
-    .maybeSingle();
+    .single();
 
-  if (
-    data?.application_deadline &&
-    new Date(data.application_deadline).getTime() <=
-      Date.now()
-  ) {
-    return null;
+  if (error || !data) return null;
+
+  if (data.application_deadline) {
+    const deadline = new Date(
+      data.application_deadline
+    ).getTime();
+
+    if (
+      !Number.isFinite(deadline) ||
+      deadline <= Date.now()
+    ) {
+      return null;
+    }
   }
 
   return data;
 }
 
+// ======================================================
+// HELPERS
+// ======================================================
+
+function safeWebUrl(value?: string | null) {
+  if (!value) return null;
+
+  try {
+    const url = new URL(value);
+
+    return ["http:", "https:"].includes(url.protocol)
+      ? url.toString()
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function formatDate(value?: string | null) {
+  if (!value) return "";
+
+  const date = new Date(value);
+
+  return Number.isFinite(date.getTime())
+    ? date.toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
+    : "";
+}
+
+// ======================================================
+// PAGE METADATA
+// ======================================================
+
 export async function generateMetadata({
   params,
-}: Props): Promise<Metadata> {
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
   const { id } = await params;
-  const job = await getJob(id);
+
+  const job = await getCareer(id);
 
   if (!job) {
     return {
-      title: "Vacancy Unavailable",
+      title: "Opportunity unavailable",
       robots: {
         index: false,
         follow: false,
@@ -61,353 +115,387 @@ export async function generateMetadata({
   }
 
   return {
-    title: job.title,
-    description: job.description?.slice(0, 155),
+    title: `${job.title} — Careers`,
+
+    description: (
+      job.description ||
+      `Explore the ${job.title} opportunity on BDI.`
+    ).slice(0, 160),
+
+    alternates: {
+      canonical: `/careers/${id}`,
+    },
   };
 }
 
-function safeWebsite(value?: string | null) {
-  if (!value) return null;
+// ======================================================
+// CAREER DETAILS PAGE
+// ======================================================
 
-  try {
-    const url = new URL(value);
-
-    return ["http:", "https:"].includes(url.protocol)
-      ? url.href
-      : null;
-  } catch {
-    return null;
-  }
-}
-
-export default async function CareerDetailPage({
+export default async function CareerDetailsPage({
   params,
-}: Props) {
+}: {
+  params: Promise<{ id: string }>;
+}) {
   const { id } = await params;
-  const job = await getJob(id);
+
+  const job = await getCareer(id);
 
   if (!job) notFound();
 
+  // ====================================================
+  // ADVERTISING
+  // ====================================================
+
+  const advertisements = await resolveAdvertisements([
+    "opportunities_leaderboard",
+  ]);
+
+  const careersAd =
+    advertisements.opportunities_leaderboard;
+
+  const hasCareersAd = Boolean(
+    careersAd?.enabled &&
+      (careersAd.directAd || careersAd.slotId)
+  );
+
+  // ====================================================
+  // OPPORTUNITY DETAILS
+  // ====================================================
+
+  const inclusion = normalizeInclusion(job);
+
   const employer =
     job.employer_name ||
-    "Bauchi State Development Initiative";
+    (job.job_source === "external"
+      ? "External employer"
+      : "Bauchi State Development Initiative");
 
-  const isExternal = job.job_source === "external";
+  const deadline = formatDate(
+    job.application_deadline
+  );
 
-  const employerWebsite = safeWebsite(
+  const employerWebsite = safeWebUrl(
     job.employer_website
   );
 
-  const applicationWebsite = safeWebsite(
+  const applicationUrl = safeWebUrl(
     job.application_url
   );
 
-  const hasApplicationContact =
-    applicationWebsite ||
-    job.application_email ||
-    job.application_phone;
+  const applicationEmail =
+    typeof job.application_email === "string" &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+      job.application_email.trim()
+    )
+      ? job.application_email.trim()
+      : "";
+
+  const applicationPhone =
+    typeof job.application_phone === "string"
+      ? job.application_phone.replace(/[^\d+]/g, "")
+      : "";
+
+  const hasApplicationMethod = Boolean(
+    applicationUrl ||
+      applicationEmail ||
+      applicationPhone
+  );
+
+  const applicationButton =
+    "flex w-full items-center justify-between gap-3 rounded-md border border-gray-200 px-4 py-3 text-sm font-semibold text-primary transition-colors hover:border-primary";
 
   return (
-    <div className="min-h-screen bg-[#f7f5ef] pb-16 pt-32 sm:pt-36">
+    <div className="min-h-screen bg-canvas px-4 pb-16 pt-6 sm:px-6 sm:pt-8">
 
-      <div className="mx-auto max-w-6xl px-5 sm:px-8">
+      <div className="mx-auto max-w-6xl">
 
-        {/* BACK NAVIGATION */}
+        {/* =============================================
+            BACK TO OPPORTUNITIES
+        ============================================= */}
 
         <Link
           href="/careers"
-          className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-gray-600 transition-colors hover:text-primary"
+          className="mb-6 inline-flex items-center gap-2 text-sm text-primary hover:underline"
         >
           <ArrowLeft className="h-4 w-4" />
-          All Employment Opportunities
+          All opportunities
         </Link>
 
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        {/* =============================================
+            COMPACT OPPORTUNITY HEADING
+        ============================================= */}
 
-          {/* MAIN JOB CONTENT */}
+        <header className="mb-8 space-y-4">
 
-          <article className="min-w-0 rounded-lg border border-gray-200 bg-[#fdfbf6] p-6 sm:p-8">
+          <div className="flex flex-wrap items-center gap-2 text-sm text-gray-600">
 
-            {/* COMPACT EMPLOYER AND JOB TITLE */}
+            <Building2 className="h-4 w-4 text-primary" />
 
-            <div className="mb-5 flex items-center gap-3">
-
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-[#e7ece4] text-primary">
-
-                {isExternal ? (
-                  <Building2 className="h-5 w-5" />
-                ) : (
-                  <span className="text-xs font-bold">
-                    BDI
-                  </span>
-                )}
-
-              </div>
-
-              <div className="min-w-0">
-                <p className="break-words text-sm font-semibold text-gray-700">
-                  {employer}
-                </p>
-
-                {job.department && (
-                  <p className="mt-1 text-xs text-gray-500">
-                    {job.department}
-                  </p>
-                )}
-              </div>
-
-            </div>
-
-            <h1 className="break-words font-serif text-3xl leading-tight text-primary-dark sm:text-4xl">
-              {job.title}
-            </h1>
-
-            <div className="mt-5 flex flex-wrap gap-x-5 gap-y-3 text-sm text-gray-600">
-
-              {job.location && (
-                <span className="inline-flex items-center gap-2">
-                  <MapPin className="h-4 w-4" />
-                  {job.location}
-                </span>
-              )}
-
-              {job.type && (
-                <span className="inline-flex items-center gap-2">
-                  <Briefcase className="h-4 w-4" />
-                  {job.type}
-                </span>
-              )}
-
-              {job.workplace_type && (
-                <span className="inline-flex items-center gap-2">
-                  <Wifi className="h-4 w-4" />
-                  {job.workplace_type}
-                </span>
-              )}
-
-            </div>
-
-            {/* QUICK APPLICATION ON MOBILE */}
-
-            {hasApplicationContact && (
+            {employerWebsite ? (
               <a
-                href="#apply"
-                className="mt-6 inline-flex items-center gap-2 rounded-md bg-primary px-5 py-3 text-sm font-semibold text-white lg:hidden"
+                href={employerWebsite}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-primary hover:underline"
               >
-                Apply for this position
-                <ArrowUpRight className="h-4 w-4" />
+                {employer}
               </a>
+            ) : (
+              <span>{employer}</span>
             )}
 
-            {/* JOB DESCRIPTION */}
+          </div>
 
-            <section className="mt-8 border-t border-gray-200 pt-7">
+          <h1 className="max-w-4xl font-serif text-3xl leading-tight text-primary-dark sm:text-5xl">
+            {job.title}
+          </h1>
+
+          <InclusionBadge value={inclusion} />
+
+          <div className="flex flex-wrap gap-x-5 gap-y-3 text-sm text-gray-600">
+
+            {job.location && (
+              <span className="inline-flex items-center gap-2">
+                <MapPin className="h-4 w-4 text-primary" />
+                {job.location}
+              </span>
+            )}
+
+            {job.type && (
+              <span className="inline-flex items-center gap-2">
+                <Briefcase className="h-4 w-4 text-primary" />
+                {job.type}
+              </span>
+            )}
+
+            {job.workplace_type && (
+              <span className="inline-flex items-center gap-2">
+                <Wifi className="h-4 w-4 text-primary" />
+                {job.workplace_type}
+              </span>
+            )}
+
+            {deadline && (
+              <span className="inline-flex items-center gap-2">
+                <CalendarDays className="h-4 w-4 text-primary" />
+                Closes {deadline}
+              </span>
+            )}
+
+          </div>
+
+        </header>
+
+        {/* =============================================
+            OPPORTUNITY CONTENT
+        ============================================= */}
+
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+
+          <article className="min-w-0 space-y-6">
+
+            {/* Job Description */}
+
+            <section className="rounded-lg border border-gray-200 bg-[#fdfbf6] p-5 sm:p-7">
 
               <h2 className="mb-4 font-serif text-2xl text-primary-dark">
-                Job Description
+                About the opportunity
               </h2>
 
-              <p className="whitespace-pre-wrap break-words text-sm leading-8 text-gray-700 sm:text-base">
+              <p className="whitespace-pre-wrap break-words leading-relaxed text-gray-700">
                 {job.description ||
-                  "Contact the employer for more information."}
+                  "Contact the employer for further information."}
               </p>
 
             </section>
 
-            {/* REQUIREMENTS */}
+            {/* Requirements */}
 
             {Array.isArray(job.requirements) &&
-              job.requirements.filter(Boolean).length > 0 && (
-                <section className="mt-9">
+              job.requirements.length > 0 && (
 
-                  <h2 className="mb-5 font-serif text-2xl text-primary-dark">
+                <section className="rounded-lg border border-gray-200 bg-[#fdfbf6] p-5 sm:p-7">
+
+                  <h2 className="mb-4 font-serif text-2xl text-primary-dark">
                     Requirements
                   </h2>
 
-                  <ul className="list-outside list-disc space-y-3 pl-5 text-sm leading-relaxed text-gray-700 sm:text-base">
+                  <ul className="list-disc space-y-3 pl-5 text-sm leading-relaxed text-gray-700">
 
-                    {job.requirements
-                      .filter(Boolean)
-                      .map(
-                        (
-                          requirement: string,
-                          index: number
-                        ) => (
-                          <li key={index}>
-                            {requirement}
-                          </li>
-                        )
-                      )}
+                    {job.requirements.map(
+                      (requirement: string, index: number) => (
+                        <li key={index}>
+                          {requirement}
+                        </li>
+                      )
+                    )}
 
                   </ul>
 
                 </section>
+
               )}
 
-            {/* APPLICATION INSTRUCTIONS */}
+            {/* Disability Inclusion */}
+
+            <InclusionDetails value={inclusion} />
+
+            {/* Application Instructions */}
 
             {job.application_instructions && (
-              <section className="mt-9">
+
+              <section className="rounded-lg border border-gray-200 bg-[#fdfbf6] p-5 sm:p-7">
 
                 <h2 className="mb-4 font-serif text-2xl text-primary-dark">
-                  How to Apply
+                  How to apply
                 </h2>
 
-                <p className="whitespace-pre-wrap break-words text-sm leading-8 text-gray-700 sm:text-base">
+                <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-gray-700">
                   {job.application_instructions}
                 </p>
 
               </section>
+
             )}
 
           </article>
 
-          {/* APPLICATION SIDEBAR */}
+          {/* =============================================
+              APPLICATION SIDEBAR
+          ============================================= */}
 
-          <aside
-            id="apply"
-            className="min-w-0 scroll-mt-32 space-y-5 lg:sticky lg:top-28"
-          >
+          <aside className="space-y-5 lg:sticky lg:top-28">
 
-            <section className="rounded-lg border border-gray-200 bg-[#fdfbf6] p-5 sm:p-6">
-
-              <h2 className="font-serif text-2xl text-primary-dark">
-                Apply for this job
-              </h2>
-
-              {job.application_deadline && (
-                <div className="mt-5 flex items-start gap-3 rounded-md bg-[#eeeee5] p-4">
-
-                  <CalendarDays className="h-5 w-5 shrink-0 text-primary" />
-
-                  <div>
-                    <p className="text-xs text-gray-500">
-                      Application Deadline
-                    </p>
-
-                    <p className="mt-1 text-sm font-semibold text-primary-dark">
-                      {new Date(
-                        job.application_deadline
-                      ).toLocaleDateString("en-GB", {
-                        day: "numeric",
-                        month: "long",
-                        year: "numeric",
-                      })}
-                    </p>
-                  </div>
-
-                </div>
-              )}
-
-              <p className="mt-4 text-sm leading-relaxed text-gray-600">
-                {isExternal
-                  ? "Applications are handled directly by the recruiting organisation."
-                  : "Contact BDI for information about applying for this position."}
-              </p>
-
-              <div className="mt-5 space-y-3">
-
-                {applicationWebsite && (
-                  <a
-                    href={applicationWebsite}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center justify-between gap-3 rounded-md bg-primary px-4 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
-                  >
-                    Apply Online
-
-                    <ArrowUpRight className="h-4 w-4 shrink-0" />
-                  </a>
-                )}
-
-                {job.application_email && (
-                  <a
-                    href={`mailto:${job.application_email}`}
-                    className="flex items-center justify-between gap-3 rounded-md border border-gray-300 px-4 py-3.5 text-sm font-medium text-primary hover:bg-gray-50"
-                  >
-                    Apply by Email
-                    <Mail className="h-4 w-4 shrink-0" />
-                  </a>
-                )}
-
-                {job.application_phone && (
-                  <a
-                    href={`tel:${job.application_phone.replace(/[^+\d]/g, "")}`}
-                    className="flex items-center justify-between gap-3 rounded-md border border-gray-300 px-4 py-3.5 text-sm font-medium text-primary hover:bg-gray-50"
-                  >
-                    Contact Employer
-                    <Phone className="h-4 w-4 shrink-0" />
-                  </a>
-                )}
-
-                {!isExternal && !hasApplicationContact && (
-                  <Link
-                    href="/contact"
-                    className="flex items-center justify-between gap-3 rounded-md bg-primary px-4 py-3.5 text-sm font-semibold text-white"
-                  >
-                    Enquire about this position
-
-                    <ArrowUpRight className="h-4 w-4" />
-                  </Link>
-                )}
-
-              </div>
-
-            </section>
-
-            {/* EMPLOYER INFORMATION */}
-
-            <section className="rounded-lg border border-gray-200 bg-[#fdfbf6] p-5 sm:p-6">
+            <section className="space-y-4 rounded-lg border border-gray-200 bg-[#fdfbf6] p-5">
 
               <h2 className="font-serif text-xl text-primary-dark">
-                Employer
+                Apply for this opportunity
               </h2>
 
-              <p className="mt-3 break-words text-sm font-medium text-gray-800">
-                {employer}
-              </p>
+              {deadline && (
+                <p className="text-sm text-gray-600">
+                  Application deadline: {deadline}
+                </p>
+              )}
 
-              {employerWebsite && (
+              {/* Online Application */}
+
+              {applicationUrl && (
                 <a
-                  href={employerWebsite}
+                  href={applicationUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary"
+                  className="flex items-center justify-between gap-2 rounded-md bg-primary px-4 py-3 text-sm font-semibold text-white hover:bg-primary-dark"
                 >
-                  Visit Employer Website
+                  Apply online
 
                   <ArrowUpRight className="h-4 w-4" />
+
                 </a>
               )}
 
+              {/* Email Application */}
+
+              {applicationEmail && (
+                <a
+                  href={`mailto:${encodeURIComponent(
+                    applicationEmail
+                  ).replace(/%40/g, "@")}`}
+                  className={applicationButton}
+                >
+                  Apply by email
+
+                  <Mail className="h-4 w-4" />
+
+                </a>
+              )}
+
+              {/* Telephone Application */}
+
+              {applicationPhone && (
+                <a
+                  href={`tel:${applicationPhone}`}
+                  className={applicationButton}
+                >
+                  Contact employer
+
+                  <Phone className="h-4 w-4" />
+
+                </a>
+              )}
+
+              {/* BDI Opportunities Without Application Details */}
+
+              {!hasApplicationMethod &&
+                job.job_source !== "external" && (
+
+                  <Link
+                    href="/contact"
+                    className={applicationButton}
+                  >
+                    Contact BDI
+
+                    <ArrowUpRight className="h-4 w-4" />
+
+                  </Link>
+
+                )}
+
+              {/* External Opportunities Without Application Details */}
+
+              {!hasApplicationMethod &&
+                job.job_source === "external" && (
+
+                  <p className="text-sm text-gray-600">
+                    Please refer to the application instructions
+                    or employer&apos;s website.
+                  </p>
+
+                )}
+
+              {/* Accessibility Information */}
+
+              {inclusion.disability_inclusive && (
+
+                <p className="rounded-md bg-primary/5 p-3 text-xs leading-relaxed text-primary-dark">
+                  Applicants with disabilities may contact the
+                  employer to discuss accessibility arrangements
+                  during recruitment and employment.
+                </p>
+
+              )}
+
             </section>
 
-            {/* APPLICANT SAFETY */}
+            {/* Applicant Safety Notice */}
 
-            {isExternal && (
-              <div className="rounded-md bg-[#eeeee5] p-4 text-xs leading-relaxed text-gray-600">
-
-                BDI provides employment information and
-                opportunities. Always verify employers
-                independently and report suspicious vacancies
-                through our{" "}
-
-                <Link
-                  href="/contact"
-                  className="font-semibold text-primary underline"
-                >
-                  contact page
-                </Link>
-
-                .
-
-              </div>
-            )}
+            <p className="px-1 text-xs leading-relaxed text-gray-500">
+              Verify employer information before applying.
+              Never pay recruitment fees or provide sensitive
+              financial information to an unverified employer.
+            </p>
 
           </aside>
 
         </div>
+
+        {/* =============================================
+            DYNAMIC ADVERTISEMENT
+        ============================================= */}
+
+        {hasCareersAd && careersAd && (
+
+          <div className="mt-8 empty:hidden">
+
+            <AdSlot {...careersAd} />
+
+          </div>
+
+        )}
+
       </div>
+
     </div>
   );
 }

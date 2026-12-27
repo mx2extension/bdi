@@ -1,145 +1,418 @@
-import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import Image from "next/image";
+import { notFound } from "next/navigation";
 import Link from "next/link";
+
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  MapPin,
+  Mail,
+} from "lucide-react";
+
 import { createClient } from "@/lib/supabase/server";
-import { ArrowLeft, Download, MapPin, Layers, FileText } from "lucide-react";
-import PdfViewer from "@/components/PdfViewer"; // Adjust this path if you saved it elsewhere
+
+export const dynamic = "force-dynamic";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const { slug } = await params;
+// ======================================================
+// FETCH INVESTMENT PROPOSAL BY DATABASE ID
+// ======================================================
+
+async function getProposal(id: string) {
+  // The route parameter is called slug, but its actual
+  // value is the bigint ID from investment_opportunities.
+
+  if (!/^[1-9]\d{0,18}$/.test(id)) {
+    return null;
+  }
+
+  if (
+    id.length === 19 &&
+    id > "9223372036854775807"
+  ) {
+    return null;
+  }
+
   const supabase = await createClient();
-  
-  const numericId = parseInt(slug, 10);
-  let query = supabase.from("investment_opportunities").select("title, summary, image_url");
-  
-  const { data: item } = !isNaN(numericId)
-    ? await query.eq("id", numericId).maybeSingle()
-    : await query.eq("slug", slug).maybeSingle();
+
+  const { data, error } = await supabase
+    .from("investment_opportunities")
+    .select("id, title, summary, category, location")
+    .eq("id", id)
+    .eq("is_published", true)
+    .maybeSingle();
+
+  if (error) {
+    console.error(
+      `Investment proposal query failed: ${error.message} | Code: ${error.code}`
+    );
+
+    throw new Error(
+      "Unable to load the investment proposal."
+    );
+  }
+
+  return data;
+}
+
+// ======================================================
+// PAGE METADATA
+// ======================================================
+
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
+  const { slug } = await params;
+
+  const item = await getProposal(slug);
+
+  if (!item) {
+    return {
+      title: "Investment Proposal Unavailable",
+
+      robots: {
+        index: false,
+        follow: false,
+      },
+    };
+  }
+
+  const title =
+    `${item.title} | Investment Map`;
+
+  const description = (
+    item.summary ||
+    `Explore the ${item.title} investment proposal from the Bauchi State Development Initiative.`
+  )
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 160);
 
   return {
-    title: `${item?.title || "Investment Proposal"} | Investment Map`,
-    description: item?.summary || "",
-    openGraph: { images: item?.image_url ? [item.image_url] : [] },
+    title,
+    description,
+
+    alternates: {
+      canonical: `/investment-map/${encodeURIComponent(slug)}`,
+    },
+
+    openGraph: {
+      title,
+      description,
+      type: "article",
+      images: [],
+    },
+
+    twitter: {
+      card: "summary",
+      title,
+      description,
+      images: [],
+    },
   };
 }
 
-export default async function InvestmentDetailPage({ params }: PageProps) {
-  const resolvedParams = await params;
-  const slug = resolvedParams.slug;
-  
-  const supabase = await createClient();
-  const numericId = parseInt(slug, 10);
+// ======================================================
+// INVESTMENT PROPOSAL PAGE
+// ======================================================
 
-  let query = supabase.from("investment_opportunities").select("*");
-  const { data: item, error } = !isNaN(numericId)
-    ? await query.eq("id", numericId).maybeSingle()
-    : await query.eq("slug", slug).maybeSingle();
+export default async function InvestmentDetailPage({
+  params,
+}: PageProps) {
+  const { slug } = await params;
 
-  if (error || !item) {
+  const item = await getProposal(slug);
+
+  if (!item) {
     notFound();
   }
 
+  const proposalContent =
+    typeof item.summary === "string"
+      ? item.summary.trim()
+      : "";
+
+  const enquirySubject = encodeURIComponent(
+    `Investment enquiry: ${item.title}`
+  );
+
   return (
-    <main className="pb-24 overflow-x-hidden bg-white">
-      <div className="container mx-auto px-6 pt-32 mb-8 max-w-4xl">
-        <Link href="/investment-map" className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-primary transition-colors">
-          <ArrowLeft className="w-4 h-4" /> Back to Investment Map
+    <div className="min-h-screen bg-canvas pb-16 sm:pb-20">
+
+      {/* ================================================
+          BACK TO INVESTMENT MAP
+      ================================================ */}
+
+      <div className="mx-auto max-w-7xl px-5 pb-6 pt-7 sm:px-8 sm:pt-10">
+
+        <Link
+          href="/investment-map"
+          className="inline-flex items-center gap-2 text-sm font-medium text-primary transition-colors hover:underline"
+        >
+
+          <ArrowLeft className="h-4 w-4" />
+
+          Back to Investment Map
+
         </Link>
+
       </div>
 
-      <header className="container mx-auto px-6 mb-10 max-w-4xl">
-        <div className="flex flex-wrap items-center gap-4 text-xs font-semibold uppercase tracking-widest text-accent mb-4">
-          {item.category && (
-            <span className="flex items-center gap-1.5 bg-gray-100 px-3 py-1 rounded text-gray-700">
-              <Layers className="w-3.5 h-3.5" /> {item.category}
-            </span>
-          )}
-          <span className="flex items-center gap-1.5 text-gray-500">
-            <MapPin className="w-3.5 h-3.5" /> {item.location || "Bauchi State, Nigeria"}
-          </span>
+      {/* ================================================
+          PROPOSAL HEADING
+      ================================================ */}
+
+      <header className="mx-auto max-w-7xl px-5 sm:px-8">
+
+        <div className="border-b border-gray-200 pb-8 sm:pb-10">
+
+          <p className="mb-5 text-sm font-semibold text-primary">
+
+            Investment Map Series | KING&apos;S VIEW
+
+          </p>
+
+          <h1 className="max-w-5xl break-words font-serif text-3xl font-medium leading-tight text-primary-dark sm:text-4xl lg:text-5xl">
+
+            {item.title}
+
+          </h1>
+
+          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-gray-600">
+
+            {item.category && (
+
+              <span className="font-medium text-primary">
+
+                {item.category}
+
+              </span>
+
+            )}
+
+            {item.location && (
+
+              <span className="inline-flex items-center gap-2">
+
+                <MapPin className="h-4 w-4 text-primary" />
+
+                {item.location}
+
+              </span>
+
+            )}
+
+          </div>
+
         </div>
 
-        <h1 className="font-serif text-3xl sm:text-5xl text-gray-900 mb-6 leading-tight">
-          {item.title}
-        </h1>
-
-        {/* TOP SUMMARY ONLY */}
-        {item.summary && (
-          <p className="text-lg text-gray-600 leading-relaxed">
-            {item.summary}
-          </p>
-        )}
       </header>
 
-      <div className="container mx-auto px-6 max-w-4xl mb-12">
-        <div className="relative h-[350px] sm:h-[480px] overflow-hidden rounded-2xl shadow-lg border border-gray-100">
-          <Image
-            src={item.image_url || "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=1200&q=80"}
-            alt={item.title}
-            fill
-            className="object-cover"
-            priority
-            unoptimized
-          />
-        </div>
-      </div>
+      {/* ================================================
+          PROPOSAL READING AREA
+      ================================================ */}
 
-      <article className="container mx-auto px-6 max-w-4xl">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
-          <div className="lg:col-span-8">
-            <h2 className="font-serif text-2xl text-gray-900 mb-4 pb-3 border-b border-gray-100">
-              Executive Overview &amp; Rationale
-            </h2>
-            
-            {/* DIFFERENT CONTENT DOWN HERE (NO DUPLICATION OF THE TOP SUMMARY) */}
-            <div className="text-base text-gray-700 leading-relaxed space-y-6">
-              <p>
-                This strategic framework proposal has been meticulously prepared to outline the commercial viability, operational requirements, and projected impact vectors associated with this project. By leveraging regional resource advantages and structured policy support mechanisms, this initiative is positioned to deliver sustainable economic value and high-yield returns for prospective investors.
-              </p>
-              <p>
-                Key stakeholders, institutional partners, and qualified investors are encouraged to examine the complete parameters detailed within the accompanying documentation package to evaluate alignment criteria, funding milestones, and phased implementation schedules.
-              </p>
-            </div>
+      <section className="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-12">
 
-            {/* PERMANENT SIGNATURE BLOCK */}
-            <div className="mt-12 pt-6 border-t border-gray-100 flex flex-col items-start">
-              <span className="text-xs uppercase tracking-widest text-gray-400 font-semibold mb-2">Signed:</span>
-              <span className="font-serif italic text-3xl text-gray-900 tracking-wide font-medium" style={{ fontFamily: "Georgia, serif" }}>
-                Chinemerem King
-              </span>
-            </div>
-          </div>
+        <div className="grid min-w-0 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-14">
 
-          <div className="lg:col-span-4">
-            <div className="sticky top-28 bg-gray-50 p-6 rounded-2xl border border-gray-200 shadow-sm">
-              <div className="flex items-center gap-3 mb-4 text-gray-900 font-serif font-semibold text-lg">
-                <FileText className="w-5 h-5 text-primary" />
-                Proposal Package
-              </div>
-              <p className="text-xs text-gray-500 mb-6 leading-relaxed">
-                Review the complete pitch deck and operational framework document for detailed figures and strategic parameters.
-              </p>
+          {/* ==========================================
+              WRITTEN PROPOSAL CONTENT
+          ========================================== */}
 
-              {item.pdf_url ? (
-                // REPLACED WITH OUR IN-APP VIEWER COMPONENT
-                <PdfViewer pdfUrl={item.pdf_url} />
+          <article className="min-w-0">
+
+            <div className="max-w-3xl">
+
+              <h2 className="mb-6 font-serif text-2xl font-medium text-primary-dark sm:text-3xl">
+
+                Investment Proposal
+
+              </h2>
+
+              {proposalContent ? (
+
+                <div className="whitespace-pre-wrap break-words text-base leading-[1.95] text-gray-700 sm:text-[17px]">
+
+                  {proposalContent}
+
+                </div>
+
               ) : (
-                <button
-                  disabled
-                  className="w-full flex items-center justify-center gap-2 bg-gray-200 text-gray-500 px-5 py-3.5 text-xs font-bold uppercase tracking-wider rounded-lg cursor-not-allowed"
-                >
-                  Proposal Coming Soon
-                </button>
+
+                <div className="border border-gray-200 bg-[#fdfbf6] p-6">
+
+                  <p className="text-sm leading-relaxed text-gray-600">
+
+                    Further written information about this
+                    proposal will be made available as it
+                    is published.
+
+                    Interested organisations and individuals
+                    may contact BDI for additional information.
+
+                  </p>
+
+                </div>
+
               )}
+
+              {/* ======================================
+                  PROPOSAL ATTRIBUTION
+              ====================================== */}
+
+              <div className="mt-10 border-t border-gray-200 pt-6">
+
+                <p className="text-xs font-medium text-gray-500">
+
+                  Prepared by
+
+                </p>
+
+                <p className="mt-2 font-serif text-2xl font-medium text-primary-dark">
+
+                  Chinemerem King
+
+                </p>
+
+                <p className="mt-2 text-sm text-gray-600">
+
+                  KING&apos;S VIEW — Investment Map Series
+
+                </p>
+
+                <p className="mt-1 text-sm text-gray-600">
+
+                  Bauchi State Development Initiative
+
+                </p>
+
+              </div>
+
             </div>
-          </div>
+
+          </article>
+
+          {/* ==========================================
+              ENQUIRY SIDEBAR
+          ========================================== */}
+
+          <aside className="min-w-0 space-y-5 lg:sticky lg:top-28">
+
+            <div className="bg-primary-dark p-6 text-white sm:p-7">
+
+              <h2 className="font-serif text-2xl leading-snug">
+
+                Interested in this opportunity?
+
+              </h2>
+
+              <p className="mt-4 text-sm leading-relaxed text-white/75">
+
+                Contact BDI to discuss this proposal,
+                request further information or explore
+                potential investment and strategic
+                partnership arrangements.
+
+              </p>
+
+              <div className="mt-6 space-y-3">
+
+                {/* Contact Page */}
+
+                <Link
+                  href="/contact"
+                  className="flex w-full items-center justify-between gap-3 bg-accent px-4 py-3 text-sm font-semibold text-primary-dark transition-colors hover:bg-accent-light"
+                >
+
+                  Enquire about this opportunity
+
+                  <ArrowUpRight className="h-4 w-4 shrink-0" />
+
+                </Link>
+
+                {/* Direct Email */}
+
+                <a
+                  href={`mailto:info.bdi.invest@gmail.com?subject=${enquirySubject}`}
+                  className="flex w-full items-center justify-between gap-3 border border-white/30 px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-white/10"
+                >
+
+                  Email BDI
+
+                  <Mail className="h-4 w-4 shrink-0" />
+
+                </a>
+
+              </div>
+
+            </div>
+
+            {/* ========================================
+                ABOUT KING'S VIEW
+            ======================================== */}
+
+            <div className="border border-gray-200 bg-[#fdfbf6] p-6">
+
+              <h3 className="font-serif text-xl font-medium text-primary-dark">
+
+                About KING&apos;S VIEW
+
+              </h3>
+
+              <p className="mt-3 text-sm leading-relaxed text-gray-600">
+
+                An investment research series exploring
+                economic development opportunities,
+                enterprise initiatives and strategic
+                proposals for Bauchi State.
+
+              </p>
+
+              <Link
+                href="/investment-map"
+                className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline"
+              >
+
+                Explore other proposals
+
+                <ArrowUpRight className="h-4 w-4" />
+
+              </Link>
+
+            </div>
+
+          </aside>
+
         </div>
-      </article>
-    </main>
+
+      </section>
+
+      {/* ================================================
+          RESEARCH NOTE
+      ================================================ */}
+
+      <section className="mx-auto max-w-7xl px-5 sm:px-8">
+
+        <div className="border-t border-gray-200 pt-6">
+
+          <p className="max-w-3xl text-xs leading-relaxed text-gray-500">
+
+            This proposal is provided for information,
+            research and discussion. Project feasibility,
+            implementation and commercial arrangements
+            are subject to further assessment and
+            applicable approvals.
+
+          </p>
+
+        </div>
+
+      </section>
+
+    </div>
   );
 }

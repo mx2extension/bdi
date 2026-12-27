@@ -1,7 +1,7 @@
-
 import "server-only";
 
 import { createClient } from "@supabase/supabase-js";
+import { connection } from "next/server";
 
 import type {
   AdPlacement,
@@ -9,12 +9,15 @@ import type {
   DirectAdvertisement,
 } from "@/components/AdSlot";
 
-// ======================================================
-// BDI — ADVERTISING CONFIGURATION
-// ======================================================
+// =====================================================
+// CONFIGURATION
+// =====================================================
 
-export const ADVERTISING_ENABLED =
-  process.env.NEXT_PUBLIC_ADS_ENABLED === "true";
+const SUPABASE_URL =
+  process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+
+const SUPABASE_KEY =
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
 
 export const ADSENSE_CLIENT_ID =
   process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID || "";
@@ -22,9 +25,17 @@ export const ADSENSE_CLIENT_ID =
 export const ADSENSE_CONFIGURED =
   /^ca-pub-\d+$/.test(ADSENSE_CLIENT_ID);
 
-// ======================================================
-// ADVERTISING TYPES
-// ======================================================
+export const ADSENSE_ENABLED =
+  process.env.NEXT_PUBLIC_ADS_ENABLED === "true" &&
+  ADSENSE_CONFIGURED;
+
+export const ADVERTISING_ENABLED =
+  Boolean(SUPABASE_URL && SUPABASE_KEY) ||
+  ADSENSE_ENABLED;
+
+// =====================================================
+// TYPES
+// =====================================================
 
 export type CampaignStatus =
   | "draft"
@@ -58,12 +69,18 @@ export interface AdvertisingCampaign {
   ends_at: string | null;
 
   priority: number;
-
   impressions: number;
   clicks: number;
 
   created_at: string;
   updated_at: string;
+
+  enquiry_id?: string | null;
+  agreed_fee?: number | string | null;
+  fee_currency?: string;
+  payment_status?: string;
+  agreed_duration_days?: number | null;
+  commercial_notes?: string | null;
 }
 
 export interface PlacementConfiguration {
@@ -82,12 +99,17 @@ export interface ResolvedAdvertisement {
   enabled: boolean;
   desktopOnly: boolean;
   slotId?: string;
+
+  // Retained for compatibility with earlier pages.
   directAd: DirectAdvertisement | null;
+
+  // All eligible campaigns for this placement.
+  directAds: DirectAdvertisement[];
 }
 
-// ======================================================
+// =====================================================
 // ADVERTISING PLACEMENTS
-// ======================================================
+// =====================================================
 
 export const AD_PLACEMENTS: Record<
   AdPlacement,
@@ -214,33 +236,39 @@ export const AD_PLACEMENTS: Record<
   },
 };
 
-// ======================================================
-// SUPABASE SERVER CLIENT
-// ======================================================
+// =====================================================
+// PUBLIC SUPABASE CLIENT
+// =====================================================
 
 function getSupabaseClient() {
-  const url =
-    process.env.NEXT_PUBLIC_SUPABASE_URL;
-
-  const key =
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-  if (!url || !key) {
+  if (!SUPABASE_URL || !SUPABASE_KEY) {
     return null;
   }
 
-  return createClient(url, key, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-      detectSessionInUrl: false,
-    },
-  });
+  return createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY,
+    {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+      },
+
+      global: {
+        fetch: (input, init) =>
+          fetch(input, {
+            ...init,
+            cache: "no-store",
+          }),
+      },
+    }
+  );
 }
 
-// ======================================================
-// URL VALIDATION
-// ======================================================
+// =====================================================
+// VALIDATION
+// =====================================================
 
 export function isValidAdvertisingUrl(
   value?: string | null
@@ -251,17 +279,28 @@ export function isValidAdvertisingUrl(
     const url = new URL(value);
 
     return (
-      url.protocol === "https:" ||
-      url.protocol === "http:"
+      Boolean(url.hostname) &&
+      !url.username &&
+      !url.password &&
+      (
+        url.protocol === "https:" ||
+        url.protocol === "http:"
+      )
     );
   } catch {
     return false;
   }
 }
 
-// ======================================================
-// ADSENSE SLOT VALIDATION
-// ======================================================
+function isValidImageUrl(
+  value?: string | null
+): boolean {
+  if (!isValidAdvertisingUrl(value)) {
+    return false;
+  }
+
+  return new URL(value!).protocol === "https:";
+}
 
 export function isValidAdSenseSlot(
   slotId?: string
@@ -271,25 +310,52 @@ export function isValidAdSenseSlot(
   );
 }
 
-// ======================================================
+const VALID_FORMATS: AdFormat[] = [
+  "leaderboard",
+  "rectangle",
+  "vertical",
+  "responsive",
+  "in_article",
+];
+
+function isValidFormat(
+  value: unknown
+): value is AdFormat {
+  return VALID_FORMATS.includes(
+    value as AdFormat
+  );
+}
+
+// =====================================================
 // CAMPAIGN ELIGIBILITY
-// ======================================================
+// =====================================================
+
+type EligibleCampaign = Pick<
+  AdvertisingCampaign,
+  | "is_active"
+  | "status"
+  | "image_url"
+  | "destination_url"
+  | "starts_at"
+  | "ends_at"
+>;
 
 export function isCampaignEligible(
-  campaign: AdvertisingCampaign,
+  campaign: EligibleCampaign,
   now = new Date()
 ): boolean {
-  if (!campaign.is_active) {
-    return false;
-  }
-
-  if (campaign.status !== "active") {
+  if (
+    !campaign.is_active ||
+    campaign.status !== "active"
+  ) {
     return false;
   }
 
   if (
-    !isValidAdvertisingUrl(campaign.image_url) ||
-    !isValidAdvertisingUrl(campaign.destination_url)
+    !isValidImageUrl(campaign.image_url) ||
+    !isValidAdvertisingUrl(
+      campaign.destination_url
+    )
   ) {
     return false;
   }
@@ -325,12 +391,9 @@ export function isCampaignEligible(
   return true;
 }
 
-// ======================================================
-// PUBLIC ADVERTISEMENT RECORD
-//
-// Only public advertising fields are retrieved.
-// Private advertiser details remain excluded.
-// ======================================================
+// =====================================================
+// PUBLIC ADVERTISEMENT FIELDS
+// =====================================================
 
 interface PublicAdvertisement {
   id: string;
@@ -339,160 +402,275 @@ interface PublicAdvertisement {
   image_url: string;
   destination_url: string;
   alt_text: string | null;
+  placement: AdPlacement;
+  format: AdFormat;
+  status: CampaignStatus;
+  is_active: boolean;
+  starts_at: string | null;
+  ends_at: string | null;
 }
 
-// ======================================================
-// FETCH ACTIVE DIRECT ADVERTISEMENT
-// ======================================================
+const PUBLIC_AD_FIELDS = `
+  id,
+  title,
+  advertiser_name,
+  image_url,
+  destination_url,
+  alt_text,
+  placement,
+  format,
+  status,
+  is_active,
+  starts_at,
+  ends_at
+`;
 
-export async function getDirectAdvertisement(
+// =====================================================
+// FETCH ALL ACTIVE CAMPAIGNS FOR A PLACEMENT
+// =====================================================
+
+export async function getDirectAdvertisements(
   placement: AdPlacement
-): Promise<DirectAdvertisement | null> {
-  if (!ADVERTISING_ENABLED) {
-    return null;
-  }
+): Promise<DirectAdvertisement[]> {
 
   const supabase = getSupabaseClient();
 
   if (!supabase) {
-    return null;
+    return [];
   }
 
+  // Always fetch current campaigns when a visitor
+  // requests the website.
+
+  await connection();
+
+  const advertisements: DirectAdvertisement[] = [];
+
   try {
-    const now = new Date().toISOString();
+    const currentDate = new Date();
+    const now = currentDate.toISOString();
 
-    const { data, error } = await supabase
-      .from("advertising_campaigns")
-      .select(`
-        id,
-        title,
-        advertiser_name,
-        image_url,
-        destination_url,
-        alt_text
-      `)
-      .eq("placement", placement)
-      .eq("status", "active")
-      .eq("is_active", true)
-      .or(
-        `starts_at.is.null,starts_at.lte.${now}`
-      )
-      .or(
-        `ends_at.is.null,ends_at.gt.${now}`
-      )
-      .order("priority", {
-        ascending: false,
-      })
-      .order("created_at", {
-        ascending: false,
-      })
-      .limit(10);
+    const batchSize = 100;
 
-    if (error) {
-      console.error(
-        "BDI advertising query failed:",
-        error.message
-      );
+    let offset = 0;
 
-      return null;
-    }
+    while (true) {
 
-    const advertisements =
-      (data || []) as PublicAdvertisement[];
+      const { data, error } = await supabase
+        .from("advertising_campaigns")
+        .select(PUBLIC_AD_FIELDS)
 
-    const advertisement =
-      advertisements.find(
-        (item) =>
-          isValidAdvertisingUrl(
-            item.image_url
-          ) &&
-          isValidAdvertisingUrl(
-            item.destination_url
+        .eq("placement", placement)
+        .eq("status", "active")
+        .eq("is_active", true)
+
+        .or(
+          `starts_at.is.null,starts_at.lte.${now}`
+        )
+
+        .or(
+          `ends_at.is.null,ends_at.gt.${now}`
+        )
+
+        .order("priority", {
+          ascending: false,
+          nullsFirst: false,
+        })
+
+        .order("created_at", {
+          ascending: false,
+        })
+
+        .order("id", {
+          ascending: true,
+        })
+
+        .range(
+          offset,
+          offset + batchSize - 1
+        );
+
+      if (error) {
+        console.error(
+          `BDI advertising query (${placement}):`,
+          error.message
+        );
+
+        break;
+      }
+
+      const records =
+        (data || []) as PublicAdvertisement[];
+
+      for (const record of records) {
+
+        if (
+          !isCampaignEligible(
+            record,
+            currentDate
           )
-      );
+        ) {
+          continue;
+        }
 
-    if (!advertisement) {
-      return null;
+        advertisements.push({
+          id: record.id,
+
+          title: record.title,
+
+          advertiser_name:
+            record.advertiser_name,
+
+          image_url:
+            record.image_url,
+
+          destination_url:
+            record.destination_url,
+
+          alt_text:
+            record.alt_text,
+
+          is_active:
+            record.is_active,
+
+          format: isValidFormat(record.format)
+            ? record.format
+            : AD_PLACEMENTS[placement].format,
+
+          starts_at:
+            record.starts_at,
+
+          ends_at:
+            record.ends_at,
+        });
+      }
+
+      if (records.length < batchSize) {
+        break;
+      }
+
+      offset += batchSize;
     }
 
-    return {
-      id: advertisement.id,
-      title: advertisement.title,
-      advertiser_name:
-        advertisement.advertiser_name,
-      image_url: advertisement.image_url,
-      destination_url:
-        advertisement.destination_url,
-      alt_text: advertisement.alt_text,
-      is_active: true,
-    };
   } catch (error) {
     console.error(
       "BDI advertising service error:",
       error
     );
-
-    return null;
   }
+
+  // Prevent duplicate campaigns if records change
+  // while paginated results are being loaded.
+
+  return Array.from(
+    new Map(
+      advertisements.map((item) => [
+        item.id,
+        item,
+      ])
+    ).values()
+  );
 }
 
-// ======================================================
-// RESOLVE ADVERTISING PLACEMENT
-//
-// Priority:
-// 1. Active direct advertisement
-// 2. Google AdSense
-// 3. No advertisement
-// ======================================================
+// =====================================================
+// BACKWARDS COMPATIBILITY
+// =====================================================
+
+export async function getDirectAdvertisement(
+  placement: AdPlacement
+): Promise<DirectAdvertisement | null> {
+
+  const advertisements =
+    await getDirectAdvertisements(placement);
+
+  return advertisements[0] || null;
+}
+
+// =====================================================
+// FAIR STARTING POSITION
+// =====================================================
+
+function rotateStartingPosition(
+  advertisements: DirectAdvertisement[]
+): DirectAdvertisement[] {
+
+  if (advertisements.length <= 1) {
+    return advertisements;
+  }
+
+  // Begin at a different campaign on fresh requests,
+  // so one advertiser is not always shown first.
+
+  const startingIndex = Math.floor(
+    Math.random() * advertisements.length
+  );
+
+  return [
+    ...advertisements.slice(startingIndex),
+    ...advertisements.slice(0, startingIndex),
+  ];
+}
+
+// =====================================================
+// RESOLVE A PLACEMENT
+// =====================================================
 
 export async function resolveAdvertisement(
   placement: AdPlacement
 ): Promise<ResolvedAdvertisement> {
+
   const configuration =
     AD_PLACEMENTS[placement];
 
+  const campaigns =
+    await getDirectAdvertisements(placement);
+
+  const directAds =
+    rotateStartingPosition(campaigns);
+
+  const directAd =
+    directAds[0] || null;
+
   const slotId =
-    ADSENSE_CONFIGURED &&
+    ADSENSE_ENABLED &&
     isValidAdSenseSlot(
       configuration.adsenseSlotId
     )
       ? configuration.adsenseSlotId
       : undefined;
 
-  const baseConfiguration = {
+  return {
     placement,
-    format: configuration.format,
+
+    // Shared carousels retain a consistent placement
+    // format, regardless of individual creative sizes.
+
+    format:
+      directAds.length > 1
+        ? configuration.format
+        : (
+            directAd?.format ||
+            configuration.format
+          ),
+
+    enabled: Boolean(
+      directAds.length > 0 || slotId
+    ),
+
     desktopOnly:
       configuration.desktopOnly,
-  };
 
-  if (!ADVERTISING_ENABLED) {
-    return {
-      ...baseConfiguration,
-      enabled: false,
-      directAd: null,
-      slotId: undefined,
-    };
-  }
-
-  const directAd =
-    await getDirectAdvertisement(
-      placement
-    );
-
-  return {
-    ...baseConfiguration,
-    enabled: Boolean(
-      directAd || slotId
-    ),
     directAd,
+
+    directAds,
+
     slotId,
   };
 }
 
-// ======================================================
-// RESOLVE MULTIPLE ADVERTISING PLACEMENTS
-// ======================================================
+// =====================================================
+// RESOLVE MULTIPLE PLACEMENTS
+// =====================================================
 
 export async function resolveAdvertisements(
   placements: AdPlacement[]
@@ -509,32 +687,31 @@ export async function resolveAdvertisements(
   ];
 
   const results = await Promise.all(
-    uniquePlacements.map(
-      async (placement) => {
-        const advertisement =
-          await resolveAdvertisement(
-            placement
-          );
+    uniquePlacements.map(async (placement) => {
 
-        return [
-          placement,
-          advertisement,
-        ] as const;
-      }
-    )
+      const advertisement =
+        await resolveAdvertisement(placement);
+
+      return [
+        placement,
+        advertisement,
+      ] as const;
+
+    })
   );
 
   return Object.fromEntries(results);
 }
 
-// ======================================================
-// CAMPAIGN PERFORMANCE UTILITIES
-// ======================================================
+// =====================================================
+// PERFORMANCE UTILITIES
+// =====================================================
 
 export function calculateClickThroughRate(
   impressions: number,
   clicks: number
 ): number {
+
   if (
     !Number.isFinite(impressions) ||
     !Number.isFinite(clicks) ||
@@ -546,15 +723,14 @@ export function calculateClickThroughRate(
 
   return Number(
     (
-      (clicks / impressions) *
-      100
+      (clicks / impressions) * 100
     ).toFixed(2)
   );
 }
 
-// ======================================================
+// =====================================================
 // CAMPAIGN STATUS LABELS
-// ======================================================
+// =====================================================
 
 export const CAMPAIGN_STATUS_LABELS: Record<
   CampaignStatus,
@@ -568,9 +744,9 @@ export const CAMPAIGN_STATUS_LABELS: Record<
   cancelled: "Cancelled",
 };
 
-// ======================================================
+// =====================================================
 // CAMPAIGN PRIORITY LEVELS
-// ======================================================
+// =====================================================
 
 export const CAMPAIGN_PRIORITIES = [
   {
