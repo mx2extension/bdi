@@ -6,7 +6,6 @@ import Image from "next/image";
 
 import {
   ArrowUpRight,
-  ArrowRight,
   MapPin,
 } from "lucide-react";
 
@@ -258,7 +257,7 @@ function YouTubeIcon() {
       className="h-5 w-5"
       aria-hidden="true"
     >
-      <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.376.505a3.016 3.016 0 0 0-2.122 2.136C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136C4.495 20.455 12 20.455 12 20.455s7.505 0 9.376-.505a3.016 3.016 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+      <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.376.505a3.016 3.016 0 0 0-2.122 2.136C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.376-.505a3.016 3.016 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
     </svg>
   );
 }
@@ -317,12 +316,8 @@ function FooterGlobe() {
   const globeRef =
     useRef<HTMLDivElement>(null);
 
-  const [rotation, setRotation] =
-    useState(0);
-
-  const [visible, setVisible] =
-    useState(false);
-
+  const [rotation, setRotation] = useState(0);
+  const [visible, setVisible] = useState(false);
   const [reducedMotion, setReducedMotion] =
     useState(false);
 
@@ -414,7 +409,8 @@ function FooterGlobe() {
     if (!element) return;
 
     if (
-      typeof IntersectionObserver === "undefined"
+      typeof IntersectionObserver ===
+      "undefined"
     ) {
       setVisible(true);
       return;
@@ -484,26 +480,28 @@ function FooterGlobe() {
         >
           <Geographies geography={geoUrl}>
             {({ geographies }: GeographyRenderProps) =>
-              geographies.map((geo: MapGeography) => (
-                <Geography
-                  key={geo.rsmKey}
-                  geography={geo}
-                  fill="#FFFFFF"
-                  stroke="#092E22"
-                  strokeWidth={0.25}
-                  style={{
-                    default: {
-                      outline: "none",
-                    },
-                    hover: {
-                      outline: "none",
-                    },
-                    pressed: {
-                      outline: "none",
-                    },
-                  }}
-                />
-              ))
+              geographies.map(
+                (geo: MapGeography) => (
+                  <Geography
+                    key={geo.rsmKey}
+                    geography={geo}
+                    fill="#FFFFFF"
+                    stroke="#092E22"
+                    strokeWidth={0.25}
+                    style={{
+                      default: {
+                        outline: "none",
+                      },
+                      hover: {
+                        outline: "none",
+                      },
+                      pressed: {
+                        outline: "none",
+                      },
+                    }}
+                  />
+                )
+              )
             }
           </Geographies>
         </ComposableMap>
@@ -522,7 +520,7 @@ function FooterNavigationLink({
   item: FooterLink;
 }) {
   const className =
-    "inline-flex items-center gap-2 text-sm leading-relaxed text-white/70 transition-colors hover:text-white";
+    "inline-flex items-center gap-2 text-sm leading-relaxed text-white/70 transition-colors hover:text-white hover:underline underline-offset-4";
 
   if (item.external) {
     return (
@@ -537,6 +535,7 @@ function FooterNavigationLink({
         <ArrowUpRight
           className="h-3 w-3 shrink-0"
           strokeWidth={1.7}
+          aria-hidden="true"
         />
       </a>
     );
@@ -553,6 +552,49 @@ function FooterNavigationLink({
 }
 
 // ======================================================
+// FOOTER ACTION LINKS
+// ======================================================
+
+function FooterActionLinks() {
+  const actionClass =
+    "text-sm font-medium text-white transition-colors hover:text-[#F3E5AB] hover:underline underline-offset-4 focus-visible:underline";
+
+  return (
+    <div className="mt-8 flex flex-wrap gap-x-8 gap-y-4">
+
+      <Link
+        href="/contact"
+        className={actionClass}
+      >
+        Partner with us
+      </Link>
+
+      <Link
+        href="/advertise"
+        className={actionClass}
+      >
+        Advertise with us
+      </Link>
+
+      <Link
+        href="/careers/post-job"
+        className="text-sm font-medium text-[#F3E5AB] transition-colors hover:text-white hover:underline underline-offset-4 focus-visible:underline"
+      >
+        Post a Job
+      </Link>
+
+      <Link
+        href="/events/submit"
+        className={actionClass}
+      >
+        Submit an Event
+      </Link>
+
+    </div>
+  );
+}
+
+// ======================================================
 // MAIN FOOTER
 // ======================================================
 
@@ -562,19 +604,25 @@ export default function Footer() {
 
   return (
     <footer className="relative isolate overflow-hidden bg-[#092E22] text-white">
+
       {/* FULL FOOTER BACKGROUND */}
 
       <FooterGlobe />
 
       <div className="relative z-10">
-        {/* NEWSLETTER */}
+
+        {/* ==========================================
+            NEWSLETTER
+        ========================================== */}
 
         <section
           id="bdi-newsletter"
           className="border-b border-white/15"
         >
           <div className="site-container py-12 lg:py-16">
+
             <div className="grid items-center gap-8 lg:grid-cols-[1fr_1fr] lg:gap-16">
+
               <div>
                 <p className="mb-3 text-xs font-medium uppercase tracking-wider text-white/65">
                   The Bauchi Development Brief
@@ -609,16 +657,24 @@ export default function Footer() {
                   .
                 </p>
               </div>
+
             </div>
+
           </div>
         </section>
 
-        {/* INSTITUTIONAL INFORMATION */}
+        {/* ==========================================
+            INSTITUTIONAL INFORMATION
+        ========================================== */}
 
         <section className="border-b border-white/15">
+
           <div className="site-container py-12 lg:py-16">
+
             <div className="grid gap-10 lg:grid-cols-[1.3fr_1fr] lg:gap-20">
+
               <div>
+
                 <Link
                   href="/"
                   aria-label="BDI homepage"
@@ -649,16 +705,22 @@ export default function Footer() {
                 </p>
 
                 <div className="mt-6 flex items-center gap-2 text-sm text-white/70">
+
                   <MapPin
                     className="h-4 w-4 shrink-0"
                     strokeWidth={1.7}
                   />
 
                   Bauchi, Bauchi State, Nigeria
+
                 </div>
+
               </div>
 
+              {/* CONNECT WITH BDI */}
+
               <div className="flex flex-col justify-center">
+
                 <h3 className="text-lg font-semibold text-white">
                   Connect with BDI
                 </h3>
@@ -673,106 +735,106 @@ export default function Footer() {
                   <SocialLinks />
                 </div>
 
-                <div className="mt-8 flex flex-wrap gap-x-8 gap-y-4">
-                  <Link
-                    href="/contact"
-                    className="inline-flex items-center gap-2 text-sm font-medium text-white transition-colors hover:text-[#F3E5AB]"
-                  >
-                    Partner with us
+                {/* CLEAN ACTION LINKS WITHOUT ARROWS */}
 
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
+                <FooterActionLinks />
 
-                  <Link
-                    href="/advertise"
-                    className="inline-flex items-center gap-2 text-sm font-medium text-white transition-colors hover:text-[#F3E5AB]"
-                  >
-                    Advertise with us
-
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-
-                  <Link
-                    href="/careers/post-job"
-                    className="inline-flex items-center gap-2 text-sm font-medium text-[#F3E5AB] transition-colors hover:text-white"
-                  >
-                    Post a Job
-
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-
-                  <Link
-                    href="/events/submit"
-                    className="inline-flex items-center gap-2 text-sm font-medium text-white transition-colors hover:text-[#F3E5AB]"
-                  >
-                    Submit an Event
-
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </div>
               </div>
+
             </div>
+
           </div>
+
         </section>
 
-        {/* FOOTER NAVIGATION */}
+        {/* ==========================================
+            FOOTER NAVIGATION
+        ========================================== */}
 
         <section className="border-b border-white/15">
+
           <div className="site-container py-12 lg:py-16">
+
             <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3 lg:grid-cols-5 lg:gap-x-8">
+
               {footerGroups.map((group) => (
+
                 <div key={group.title}>
+
                   <h3 className="mb-5 text-sm font-semibold text-white">
                     {group.title}
                   </h3>
 
                   <ul className="space-y-3">
+
                     {group.links.map((item) => (
-                      <li key={`${item.label}-${item.href}`}>
-                        <FooterNavigationLink item={item} />
+
+                      <li
+                        key={`${item.label}-${item.href}`}
+                      >
+
+                        <FooterNavigationLink
+                          item={item}
+                        />
+
                       </li>
+
                     ))}
+
                   </ul>
+
                 </div>
+
               ))}
+
             </div>
+
           </div>
+
         </section>
 
-        {/* LEGAL AND COPYRIGHT */}
+        {/* ==========================================
+            LEGAL AND COPYRIGHT
+        ========================================== */}
 
         <div className="site-container py-7 lg:py-8">
+
           <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+
             <p className="text-xs leading-relaxed text-white/65">
               © {currentYear} Bauchi State Development
               Initiative. All rights reserved.
             </p>
 
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+
               <Link
                 href="/privacy-policy"
-                className="text-xs text-white/70 transition-colors hover:text-white"
+                className="text-xs text-white/70 transition-colors hover:text-white hover:underline underline-offset-4"
               >
                 Privacy Policy
               </Link>
 
               <Link
                 href="/terms-of-use"
-                className="text-xs text-white/70 transition-colors hover:text-white"
+                className="text-xs text-white/70 transition-colors hover:text-white hover:underline underline-offset-4"
               >
                 Terms of Use
               </Link>
 
               <Link
                 href="/faqs"
-                className="text-xs text-white/70 transition-colors hover:text-white"
+                className="text-xs text-white/70 transition-colors hover:text-white hover:underline underline-offset-4"
               >
                 FAQs
               </Link>
+
             </div>
+
           </div>
 
           <div className="mt-6 flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+
             <p className="max-w-3xl text-[11px] leading-relaxed text-white/50">
               Information published on this platform is
               intended for development, educational and
@@ -791,10 +853,15 @@ export default function Footer() {
               >
                 CRBVX
               </a>
+
             </p>
+
           </div>
+
         </div>
+
       </div>
+
     </footer>
   );
 }

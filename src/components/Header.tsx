@@ -11,7 +11,6 @@ import {
   X,
   ChevronDown,
   ArrowUpRight,
-  ArrowRight,
 } from "lucide-react";
 
 // ======================================================
@@ -24,9 +23,11 @@ const logoUrl =
 const linkedinUrl =
   "https://www.linkedin.com/company/bauchi-development-initiative-bdi/";
 
-const twitterUrl = "https://x.com/bdi_investNGR";
+const twitterUrl =
+  "https://x.com/bdi_investNGR";
 
-const youtubeUrl = "https://youtube.com/@BDI.investNGR";
+const youtubeUrl =
+  "https://youtube.com/@BDI.investNGR";
 
 interface NavigationLink {
   label: string;
@@ -100,6 +101,10 @@ function YouTubeIcon({
   );
 }
 
+// ======================================================
+// SOCIAL LINKS
+// ======================================================
+
 function SocialLinks({
   mobile = false,
 }: {
@@ -157,10 +162,12 @@ const navigation: NavigationGroup[] = [
     label: "Home",
     href: "/",
   },
+
   {
     label: "About",
     description:
       "Discover our institution, leadership and long-term development mandate.",
+
     links: [
       {
         label: "About BDI",
@@ -201,10 +208,12 @@ const navigation: NavigationGroup[] = [
       },
     ],
   },
+
   {
     label: "Investment",
     description:
       "Explore economic sectors and investment opportunities across Bauchi State.",
+
     links: [
       {
         label: "Investment Overview",
@@ -250,10 +259,12 @@ const navigation: NavigationGroup[] = [
       },
     ],
   },
+
   {
     label: "Development",
     description:
       "Advancing sustainable economic transformation through enterprise and strategic development.",
+
     links: [
       {
         label: "Development Projects",
@@ -276,10 +287,12 @@ const navigation: NavigationGroup[] = [
       },
     ],
   },
+
   {
     label: "Media",
     description:
       "News, institutional publications and economic perspectives.",
+
     links: [
       {
         label: "News & Insights",
@@ -295,6 +308,7 @@ const navigation: NavigationGroup[] = [
       },
     ],
   },
+
   {
     label: "Events",
     href: "/events",
@@ -327,43 +341,51 @@ const searchDirectory: NavigationLink[] = [
     description:
       "Publish an employment opportunity on BDI.",
   },
+
   {
     label: "Submit an Event",
     href: "/events/submit",
     description:
       "Submit an upcoming event for publication on BDI.",
   },
+
   {
     label: "Manage Vacancy",
     href: "/careers/manage-job",
     description:
       "Update or close an existing vacancy.",
   },
+
   {
     label: "Contact",
     href: "/contact",
     description:
       "Contact Bauchi State Development Initiative.",
   },
+
   {
     label: "Strategic Partnerships",
     href: "/contact",
     description: "Partner with BDI.",
   },
+
   {
     label: "Advertising & Sponsorship",
     href: "/advertise",
     description:
       "Commercial advertising and sponsorship.",
   },
+
   {
     label: "Innovation",
     href: "/innovation",
   },
+
   {
     label: "Impact",
     href: "/impact",
   },
+
   {
     label: "Frequently Asked Questions",
     href: "/faqs",
@@ -394,7 +416,10 @@ function DestinationLink({
       >
         <span>{item.label}</span>
 
-        <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
+        <ArrowUpRight
+          className="h-3.5 w-3.5 shrink-0"
+          aria-hidden="true"
+        />
       </a>
     );
   }
@@ -411,7 +436,7 @@ function DestinationLink({
 }
 
 // ======================================================
-// POST A JOB BUTTON
+// POST A JOB BUTTON — CLEAN OUTLINE WITHOUT ARROW
 // ======================================================
 
 function PostJobButton({
@@ -427,15 +452,11 @@ function PostJobButton({
       onClick={onClick}
       className={`bdi-site-post-job inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-colors ${
         mobile
-          ? "gap-1.5 px-3 py-2.5 text-xs"
-          : "gap-3 px-6 py-2.5 text-sm"
+          ? "px-3 py-2.5 text-xs"
+          : "px-6 py-2.5 text-sm"
       }`}
     >
       Post a Job
-
-      <ArrowUpRight
-        className={mobile ? "h-3 w-3" : "h-4 w-4"}
-      />
     </Link>
   );
 }
@@ -511,6 +532,10 @@ export default function Header() {
         ].includes(item.label)
       );
 
+  // ====================================================
+  // CLOSE ALL MENUS
+  // ====================================================
+
   function closeAll() {
     setActiveMenu(null);
     setMobileOpen(false);
@@ -518,6 +543,10 @@ export default function Header() {
     setSearchOpen(false);
     setSearchQuery("");
   }
+
+  // ====================================================
+  // RESET ON NAVIGATION
+  // ====================================================
 
   useEffect(() => {
     setActiveMenu(null);
@@ -527,16 +556,24 @@ export default function Header() {
     setSearchQuery("");
   }, [pathname]);
 
+  // ====================================================
+  // SEARCH INPUT FOCUS
+  // ====================================================
+
   useEffect(() => {
     if (searchOpen) {
       searchRef.current?.focus();
     }
   }, [searchOpen]);
 
-  // Outside click
+  // ====================================================
+  // OUTSIDE CLICK
+  // ====================================================
 
   useEffect(() => {
-    function handleOutsideClick(event: MouseEvent) {
+    function handleOutsideClick(
+      event: MouseEvent
+    ) {
       if (
         headerRef.current &&
         !headerRef.current.contains(
@@ -563,10 +600,14 @@ export default function Header() {
     };
   }, []);
 
-  // Keyboard accessibility
+  // ====================================================
+  // KEYBOARD ACCESSIBILITY
+  // ====================================================
 
   useEffect(() => {
-    function handleEscape(event: KeyboardEvent) {
+    function handleEscape(
+      event: KeyboardEvent
+    ) {
       if (event.key !== "Escape") return;
 
       if (searchOpen) {
@@ -596,7 +637,9 @@ export default function Header() {
     };
   }, [searchOpen, mobileOpen, activeMenu]);
 
-  // Mobile scroll lock
+  // ====================================================
+  // MOBILE SCROLL LOCK
+  // ====================================================
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -611,7 +654,9 @@ export default function Header() {
     };
   }, [mobileOpen]);
 
-  // Responsive menu reset
+  // ====================================================
+  // RESPONSIVE MENU RESET
+  // ====================================================
 
   useEffect(() => {
     function handleResize() {
@@ -635,6 +680,10 @@ export default function Header() {
       );
     };
   }, []);
+
+  // ====================================================
+  // ACTIVE PAGE DETECTION
+  // ====================================================
 
   function isActive(href?: string) {
     if (!href) return false;
@@ -671,6 +720,10 @@ export default function Header() {
     );
   }
 
+  // ====================================================
+  // SEARCH AND MOBILE CONTROLS
+  // ====================================================
+
   function toggleSearch() {
     setActiveMenu(null);
     setMobileOpen(false);
@@ -683,6 +736,10 @@ export default function Header() {
     setSearchOpen(false);
     setMobileOpen((previous) => !previous);
   }
+
+  // ====================================================
+  // HEADER RENDER
+  // ====================================================
 
   return (
     <header
@@ -697,15 +754,21 @@ export default function Header() {
           : "bg-[#092E22]"
       } [&_a:focus-visible]:outline-[#F3E5AB] [&_button:focus-visible]:outline-[#F3E5AB]`}
     >
-      {/* UPPER INSTITUTIONAL BAR */}
+
+      {/* ==========================================
+          UPPER INSTITUTIONAL BAR
+      ========================================== */}
 
       <div className="hidden border-b border-white/15 lg:block">
+
         <div className="site-container flex h-10 items-center justify-between gap-6">
+
           <span className="text-xs font-medium">
             Bauchi State Development Initiative
           </span>
 
           <div className="flex items-center gap-6 text-xs font-medium">
+
             <Link
               href="/careers"
               onClick={closeAll}
@@ -723,20 +786,28 @@ export default function Header() {
             </Link>
 
             <SocialLinks />
+
           </div>
+
         </div>
+
       </div>
 
-      {/* LOGO AND PRIMARY ACTIONS */}
+      {/* ==========================================
+          LOGO AND PRIMARY ACTIONS
+      ========================================== */}
 
       <div className="border-b border-white/15">
+
         <div className="site-container flex h-[76px] items-center justify-between gap-3 lg:h-[88px]">
+
           <Link
             href="/"
             onClick={closeAll}
             aria-label="Bauchi State Development Initiative homepage"
             className="flex min-w-0 items-center gap-3 sm:gap-5"
           >
+
             <Image
               src={logoUrl}
               alt="BDI official logo"
@@ -748,6 +819,7 @@ export default function Header() {
             />
 
             <div className="hidden min-w-0 sm:block">
+
               <p className="text-sm font-semibold text-white lg:text-base">
                 Economic Development & Investment
               </p>
@@ -756,17 +828,22 @@ export default function Header() {
                 Research, enterprise and strategic
                 partnerships.
               </p>
+
             </div>
+
           </Link>
 
           <div className="flex shrink-0 items-center gap-2 lg:gap-7">
+
             {/* MOBILE POST A JOB */}
 
             <div className="bdi-mobile-post-job lg:hidden">
+
               <PostJobButton
                 mobile
                 onClick={closeAll}
               />
+
             </div>
 
             {/* SEARCH */}
@@ -784,30 +861,34 @@ export default function Header() {
               aria-controls="bdi-header-search"
               className="inline-flex h-11 items-center gap-3 px-2 text-sm font-medium text-white transition-colors hover:text-[#F3E5AB]"
             >
+
               {searchOpen ? (
+
                 <X className="h-6 w-6" />
+
               ) : (
+
                 <Search
                   className="h-6 w-6"
                   strokeWidth={1.7}
                 />
+
               )}
 
               <span className="hidden lg:inline">
                 {searchOpen ? "Close" : "Search"}
               </span>
+
             </button>
 
-            {/* PARTNERSHIP */}
+            {/* PARTNER BUTTON WITHOUT ARROW */}
 
             <Link
               href="/contact"
               onClick={closeAll}
-              className="hidden items-center justify-center gap-3 border border-white/60 bg-transparent px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:border-[#F3E5AB] hover:bg-[#F3E5AB] hover:text-[#092E22] lg:inline-flex"
+              className="hidden items-center justify-center border border-white/60 bg-transparent px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:border-[#F3E5AB] hover:bg-[#F3E5AB] hover:text-[#092E22] lg:inline-flex"
             >
               Partner with us
-
-              <ArrowUpRight className="h-4 w-4" />
             </Link>
 
             {/* MOBILE MENU TOGGLE */}
@@ -825,24 +906,38 @@ export default function Header() {
               aria-controls="bdi-mobile-navigation"
               className="flex h-11 w-11 items-center justify-center border border-white/30 text-white lg:hidden"
             >
+
               {mobileOpen ? (
+
                 <X className="h-6 w-6" />
+
               ) : (
+
                 <Menu className="h-6 w-6" />
+
               )}
+
             </button>
+
           </div>
+
         </div>
+
       </div>
 
-      {/* DESKTOP NAVIGATION */}
+      {/* ==========================================
+          DESKTOP NAVIGATION
+      ========================================== */}
 
       <nav
         aria-label="Main navigation"
         className="hidden lg:block"
       >
+
         <div className="site-container flex h-[52px] items-stretch gap-8 xl:gap-10">
+
           {navigation.map((group) => {
+
             const active = isGroupActive(group);
 
             const opened =
@@ -856,6 +951,7 @@ export default function Header() {
               }`;
 
             return group.href ? (
+
               <Link
                 key={group.label}
                 href={group.href}
@@ -867,13 +963,17 @@ export default function Header() {
                 }
                 className={itemClass}
               >
+
                 {group.label}
 
                 {active && (
                   <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[#D4AF37]" />
                 )}
+
               </Link>
+
             ) : (
+
               <button
                 key={group.label}
                 type="button"
@@ -891,6 +991,7 @@ export default function Header() {
                 }}
                 className={itemClass}
               >
+
                 {group.label}
 
                 <ChevronDown
@@ -903,44 +1004,65 @@ export default function Header() {
                 {(active || opened) && (
                   <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[#D4AF37]" />
                 )}
+
               </button>
+
             );
+
           })}
 
           {/* ONE DESKTOP POST A JOB BUTTON */}
 
           <div className="ml-auto flex shrink-0 items-center">
-            <PostJobButton onClick={closeAll} />
+
+            <PostJobButton
+              onClick={closeAll}
+            />
+
           </div>
+
         </div>
+
       </nav>
 
-      {/* DESKTOP NAVY DROPDOWN */}
+      {/* ==========================================
+          DESKTOP NAVY DROPDOWN
+      ========================================== */}
 
       {activeGroup?.links && (
+
         <div
           id="bdi-desktop-menu"
           className="absolute inset-x-0 top-full hidden max-h-[calc(100dvh-180px)] overflow-y-auto border-b border-white/10 bg-[#152D3B] text-white shadow-lg lg:block"
         >
+
           <div className="site-container grid grid-cols-[240px_minmax(0,1fr)] gap-10 py-8 xl:grid-cols-[280px_minmax(0,1fr)]">
+
             <div className="border-r border-white/15 pr-8">
+
               <h2 className="font-serif text-3xl font-semibold text-[#F3E5AB]">
                 {activeGroup.label}
               </h2>
 
               {activeGroup.description && (
+
                 <p className="mt-4 text-sm leading-relaxed text-white/70">
                   {activeGroup.description}
                 </p>
+
               )}
+
             </div>
 
             <div className="grid grid-cols-2 gap-x-8 gap-y-5 xl:grid-cols-3">
+
               {activeGroup.links.map((item) => (
+
                 <div
                   key={`${item.label}-${item.href}`}
                   className="border-b border-white/10 pb-4"
                 >
+
                   <DestinationLink
                     item={item}
                     onClick={closeAll}
@@ -948,31 +1070,46 @@ export default function Header() {
                   />
 
                   {item.description && (
+
                     <p className="mt-2 text-xs leading-relaxed text-white/65">
                       {item.description}
                     </p>
+
                   )}
+
                 </div>
+
               ))}
+
             </div>
+
           </div>
+
         </div>
+
       )}
 
-      {/* SEARCH PANEL */}
+      {/* ==========================================
+          SEARCH PANEL
+      ========================================== */}
 
       {searchOpen && (
+
         <div
           id="bdi-header-search"
           className="absolute inset-x-0 top-full max-h-[calc(100dvh-76px)] overflow-y-auto bg-[#152D3B] text-white shadow-lg lg:max-h-[calc(100dvh-180px)]"
         >
+
           <div className="site-container py-7 lg:py-9">
+
             <div className="mx-auto max-w-3xl">
+
               <h2 className="font-serif text-2xl font-semibold text-[#F3E5AB] lg:text-3xl">
                 Search BDI
               </h2>
 
               <div className="relative mt-5">
+
                 <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-white/60" />
 
                 <input
@@ -986,6 +1123,7 @@ export default function Header() {
                   placeholder="Search investment, careers, events, news..."
                   className="h-14 w-full border border-white/25 bg-white/5 pl-12 pr-4 text-sm text-white outline-none placeholder:text-white/50 focus:border-[#D4AF37]"
                 />
+
               </div>
 
               <p className="mb-3 mt-6 text-xs font-semibold text-white/60">
@@ -995,12 +1133,16 @@ export default function Header() {
               </p>
 
               {searchResults.length > 0 ? (
+
                 <div className="divide-y divide-white/10">
+
                   {searchResults.map((item) => (
+
                     <div
                       key={`${item.label}-${item.href}`}
                       className="py-4"
                     >
+
                       <DestinationLink
                         item={item}
                         onClick={closeAll}
@@ -1008,69 +1150,92 @@ export default function Header() {
                       />
 
                       {item.description && (
+
                         <p className="mt-1 text-xs leading-relaxed text-white/65">
                           {item.description}
                         </p>
+
                       )}
+
                     </div>
+
                   ))}
+
                 </div>
+
               ) : (
+
                 <p className="py-6 text-sm text-white/65">
                   No matching pages found.
                 </p>
+
               )}
 
               {normalizedSearch && (
+
                 <Link
                   href={`/media/news?q=${encodeURIComponent(
                     searchQuery.trim()
                   )}`}
                   onClick={closeAll}
-                  className="mt-5 inline-flex items-center gap-3 text-sm font-semibold text-[#F3E5AB] hover:underline"
+                  className="mt-5 inline-flex items-center text-sm font-semibold text-[#F3E5AB] hover:underline underline-offset-4"
                 >
                   Search news publications
-
-                  <ArrowRight className="h-4 w-4" />
                 </Link>
+
               )}
+
             </div>
+
           </div>
+
         </div>
+
       )}
 
-      {/* MOBILE NAVIGATION */}
+      {/* ==========================================
+          MOBILE NAVIGATION
+      ========================================== */}
 
       {mobileOpen && (
+
         <nav
           id="bdi-mobile-navigation"
           aria-label="Mobile navigation"
           className="absolute inset-x-0 top-full h-[calc(100dvh-76px)] overflow-y-auto overscroll-contain bg-[#152D3B] text-white lg:hidden"
         >
+
           <div className="site-container pb-12 pt-3">
+
             <div className="divide-y divide-white/15">
+
               {navigation.map((group) => {
+
                 const expanded =
                   mobileGroup === group.label;
 
                 return (
+
                   <div key={group.label}>
+
                     {group.href ? (
+
                       <Link
                         href={group.href}
                         onClick={closeAll}
-                        className={`flex items-center justify-between py-4 text-base font-semibold ${
+                        className={`flex items-center py-4 text-base font-semibold transition-colors hover:text-[#F3E5AB] ${
                           isActive(group.href)
                             ? "text-[#F3E5AB]"
                             : "text-white"
                         }`}
                       >
                         {group.label}
-
-                        <ArrowRight className="h-4 w-4" />
                       </Link>
+
                     ) : (
+
                       <>
+
                         <button
                           type="button"
                           aria-expanded={expanded}
@@ -1083,6 +1248,7 @@ export default function Header() {
                           }
                           className="flex w-full items-center justify-between py-4 text-left text-base font-semibold text-white"
                         >
+
                           {group.label}
 
                           <ChevronDown
@@ -1092,41 +1258,58 @@ export default function Header() {
                                 : ""
                             }`}
                           />
+
                         </button>
 
                         {expanded && (
+
                           <div className="mb-4 border-l border-white/20 pl-4">
+
                             {group.links?.map((item) => (
+
                               <DestinationLink
                                 key={`${item.label}-${item.href}`}
                                 item={item}
                                 onClick={closeAll}
                                 className="flex items-center gap-2 py-3 text-sm text-white/80 hover:text-[#F3E5AB]"
                               />
+
                             ))}
+
                           </div>
+
                         )}
+
                       </>
+
                     )}
+
                   </div>
+
                 );
+
               })}
+
             </div>
+
+            {/* MOBILE PARTNER BUTTON */}
 
             <Link
               href="/contact"
               onClick={closeAll}
-              className="mt-6 flex w-full items-center justify-center gap-3 bg-[#D4AF37] px-5 py-3.5 text-sm font-semibold text-[#092E22]"
+              className="mt-6 flex w-full items-center justify-center bg-[#D4AF37] px-5 py-3.5 text-sm font-semibold text-[#092E22]"
             >
               Partner with us
-
-              <ArrowUpRight className="h-4 w-4" />
             </Link>
 
+            {/* ADDITIONAL MOBILE LINKS */}
+
             <div className="mt-7 grid grid-cols-2 gap-4 text-sm text-white/80">
+
               <Link
                 href="/careers"
                 onClick={closeAll}
+                className="hover:text-[#F3E5AB]"
               >
                 Careers
               </Link>
@@ -1134,6 +1317,7 @@ export default function Header() {
               <Link
                 href="/careers/manage-job"
                 onClick={closeAll}
+                className="hover:text-[#F3E5AB]"
               >
                 Manage Vacancy
               </Link>
@@ -1141,6 +1325,7 @@ export default function Header() {
               <Link
                 href="/events/submit"
                 onClick={closeAll}
+                className="hover:text-[#F3E5AB]"
               >
                 Submit an Event
               </Link>
@@ -1148,6 +1333,7 @@ export default function Header() {
               <Link
                 href="/contact"
                 onClick={closeAll}
+                className="hover:text-[#F3E5AB]"
               >
                 Contact
               </Link>
@@ -1155,6 +1341,7 @@ export default function Header() {
               <Link
                 href="/advertise"
                 onClick={closeAll}
+                className="hover:text-[#F3E5AB]"
               >
                 Advertising
               </Link>
@@ -1162,23 +1349,34 @@ export default function Header() {
               <Link
                 href="/faqs"
                 onClick={closeAll}
+                className="hover:text-[#F3E5AB]"
               >
                 FAQs
               </Link>
+
             </div>
 
+            {/* MOBILE SOCIAL LINKS */}
+
             <div className="mt-7 border-t border-white/15 pt-6">
+
               <SocialLinks mobile />
+
             </div>
 
             <p className="mt-5 text-xs text-white/50">
               Bauchi State Development Initiative
             </p>
+
           </div>
+
         </nav>
+
       )}
 
-      {/* POST A JOB BUTTON STYLING */}
+      {/* ==========================================
+          POST A JOB BUTTON STYLING
+      ========================================== */}
 
       <style jsx global>{`
         #bdi-site-header a.bdi-site-post-job {
@@ -1203,6 +1401,7 @@ export default function Header() {
           }
         }
       `}</style>
+
     </header>
   );
 }

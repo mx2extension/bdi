@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+
 import {
   Source_Sans_3,
   Source_Serif_4,
@@ -37,28 +38,63 @@ const sourceSerif = Source_Serif_4({
 
 const siteUrl = "https://mx2bdi.com";
 
-const siteName = "Bauchi State Development Initiative";
+const siteName =
+  "Bauchi State Development Initiative";
 
 const siteTitle =
   "BDI | Bauchi State Development Initiative";
 
 const description =
-  "Bauchi State Development Initiative (BDI) is an independent development platform advancing economic growth, investment, research, public policy, enterprise development, human capital and strategic partnerships across Bauchi State, Nigeria.";
+  "Explore Bauchi State's economic development, investment opportunities, jobs, events, business insights, research and community development initiatives through BDI.";
+
+const organizationDescription =
+  "The Bauchi State Development Initiative (BDI) is an independent development and opportunity platform committed to advancing the economic, social, technological and human potential of Bauchi State, Nigeria. BDI connects individuals, businesses, investors, communities, institutions and development partners through research, investment facilitation, employment opportunities, enterprise development, events, humanitarian collaboration and strategic partnerships.";
 
 const logoUrl = `${siteUrl}/icon.png`;
 
 const ogImage = `${siteUrl}/icon.png`;
 
-const analyticsId = "G-9X11EKBXN0";
+const contactEmail =
+  "info.bdi.invest@gmail.com";
 
-// Advertising remains disabled until configured.
+const socialLinks = {
+  x: "https://x.com/bdi_investNGR",
+
+  linkedin:
+    "https://www.linkedin.com/company/bauchi-development-initiative-bdi/",
+
+  youtube:
+    "https://youtube.com/@BDI.investNGR",
+
+  whatsappChannel:
+    "https://whatsapp.com/channel/0029Vb8adqE3AzNK07hD0X3q",
+};
+
+// =========================================================
+// GOOGLE ANALYTICS CONFIGURATION
+// =========================================================
+
+const analyticsId =
+  process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ||
+  "G-9X11EKBXN0";
+
+const analyticsEnabled =
+  /^G-[A-Z0-9]+$/.test(analyticsId);
+
+// =========================================================
+// GOOGLE ADSENSE CONFIGURATION
+// Advertising remains disabled until explicitly enabled.
+// =========================================================
 
 const adsenseClient =
   process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID || "";
 
+const validAdsenseClient =
+  /^ca-pub-\d+$/.test(adsenseClient);
+
 const advertisingEnabled =
   process.env.NEXT_PUBLIC_ADS_ENABLED === "true" &&
-  /^ca-pub-\d+$/.test(adsenseClient);
+  validAdsenseClient;
 
 // =========================================================
 // VIEWPORT AND BROWSER THEME
@@ -66,8 +102,11 @@ const advertisingEnabled =
 
 export const viewport: Viewport = {
   width: "device-width",
+
   initialScale: 1,
+
   themeColor: "#0F4C3A",
+
   colorScheme: "light",
 };
 
@@ -87,37 +126,103 @@ export const metadata: Metadata = {
 
   applicationName: siteName,
 
+  // =======================================================
+  // WEBSITE DISCOVERY
+  // =======================================================
+
   keywords: [
+    // Institutional identity
+
     "Bauchi State",
     "Bauchi State Development Initiative",
     "Bauchi Development Initiative",
     "BDI Bauchi",
+    "Bauchi Nigeria",
+
+    // Economic development
+
     "Bauchi economic development",
     "Bauchi State economy",
+    "Bauchi economic growth",
+    "Economic development Northern Nigeria",
+    "Sustainable development Nigeria",
+    "Bauchi economic intelligence",
+
+    // Investments
+
     "Bauchi investment opportunities",
     "Investment in Bauchi State",
-    "Bauchi economic intelligence",
+    "Bauchi investment map",
+    "Bauchi investment research",
+    "Bauchi development projects",
+    "Bauchi infrastructure development",
+
+    // Employment
+
+    "Jobs in Bauchi",
+    "Bauchi jobs",
+    "Bauchi vacancies",
+    "Bauchi employment opportunities",
+    "Careers in Bauchi",
+    "Job opportunities in Nigeria",
+    "Inclusive employment",
+    "Disability inclusive jobs",
+    "Employment for persons with disabilities",
+
+    // Events
+
+    "Events in Bauchi",
+    "Bauchi events calendar",
+    "Upcoming events in Bauchi",
+    "Bauchi conferences",
+    "Bauchi cultural events",
+    "Bauchi business events",
+    "Bauchi community events",
+
+    // Information and research
+
+    "Bauchi news",
+    "Bauchi news and insights",
     "Bauchi State research",
     "Bauchi public policy",
-    "Bauchi government policies",
     "Bauchi development reports",
+    "Bauchi business insights",
+
+    // Enterprise
+
     "Bauchi business opportunities",
     "Bauchi enterprise development",
-    "Bauchi employment opportunities",
-    "Bauchi scholarships",
-    "Bauchi grants",
+    "Bauchi entrepreneurship",
+    "Bauchi small businesses",
+    "Made in Bauchi",
+    "Business development Nigeria",
+
+    // Strategic sectors
+
     "Bauchi agriculture",
     "Bauchi tourism",
+    "Bauchi energy",
+    "Bauchi solid minerals",
     "Bauchi innovation",
     "Bauchi digital economy",
+
+    // Human and social development
+
     "Bauchi human capital development",
-    "Bauchi local government areas",
-    "Made in Bauchi",
-    "Sustainable development Nigeria",
-    "Economic development Northern Nigeria",
-    "Public private partnerships Bauchi",
-    "Strategic partnerships Nigeria",
+    "Humanitarian development Bauchi",
+    "Disability inclusion Bauchi",
+    "Women and girls empowerment",
+    "Community development Bauchi",
     "ELI7 Foundation",
+    "FindOneCampus",
+
+    // Partnerships and advertising
+
+    "Advertising in Bauchi",
+    "Bauchi business advertising",
+    "Bauchi event promotion",
+    "Strategic partnerships Nigeria",
+    "Public private partnerships Bauchi",
   ],
 
   authors: [
@@ -128,57 +233,81 @@ export const metadata: Metadata = {
   ],
 
   creator: siteName,
+
   publisher: siteName,
 
-  category: "Economic Development",
+  category: "Development and Opportunities",
 
   classification:
-    "Economic Development, Research, Investment, Public Policy and Enterprise",
+    "Economic Development, Investment, Employment, Events, Research, Enterprise and Community Development",
 
-  // Open Graph
+  // =======================================================
+  // OPEN GRAPH
+  // WhatsApp, LinkedIn, Facebook and other platforms
+  // =======================================================
 
   openGraph: {
     title: siteTitle,
+
     description,
-    url: siteUrl,
+
     siteName,
+
     locale: "en_NG",
+
     type: "website",
 
     images: [
       {
         url: ogImage,
-        alt: siteName,
+        alt: "Bauchi State Development Initiative — BDI",
       },
     ],
   },
 
-  // X / Twitter
+  // =======================================================
+  // X / TWITTER
+  // =======================================================
 
   twitter: {
     card: "summary",
+
     site: "@bdi_investNGR",
+
+    creator: "@bdi_investNGR",
+
     title: siteTitle,
+
     description,
+
     images: [ogImage],
   },
 
-  // Search engine indexing
+  // =======================================================
+  // SEARCH ENGINE INDEXING
+  // =======================================================
 
   robots: {
     index: true,
+
     follow: true,
 
     googleBot: {
       index: true,
+
       follow: true,
+
       "max-video-preview": -1,
+
       "max-image-preview": "large",
+
       "max-snippet": -1,
     },
   },
 
-  // Brand icons
+  // =======================================================
+  // BRAND ICONS
+  // =======================================================
 
   icons: {
     icon: [
@@ -197,7 +326,9 @@ export const metadata: Metadata = {
     shortcut: "/icon.png",
   },
 
-  // Search engine verification
+  // =======================================================
+  // SEARCH ENGINE VERIFICATION
+  // =======================================================
 
   verification: {
     google: "google56c3cfd324f1de1b",
@@ -212,7 +343,21 @@ export const metadata: Metadata = {
       : {}),
   },
 
-  // Browser settings
+  // =======================================================
+  // ADDITIONAL METADATA
+  // =======================================================
+
+  other: {
+    ...(validAdsenseClient
+      ? {
+          "google-adsense-account": adsenseClient,
+        }
+      : {}),
+  },
+
+  // =======================================================
+  // BROWSER SETTINGS
+  // =======================================================
 
   formatDetection: {
     telephone: false,
@@ -244,13 +389,23 @@ const organizationSchema = {
 
   url: siteUrl,
 
-  description,
+  description: organizationDescription,
+
+  email: contactEmail,
+
+  // =======================================================
+  // ORGANIZATION LOGO
+  // =======================================================
 
   logo: {
     "@type": "ImageObject",
+
     "@id": `${siteUrl}/#logo`,
+
     url: logoUrl,
+
     contentUrl: logoUrl,
+
     caption: siteName,
   },
 
@@ -258,36 +413,87 @@ const organizationSchema = {
     "@id": `${siteUrl}/#logo`,
   },
 
+  // =======================================================
+  // PRIMARY DEVELOPMENT REGION
+  // =======================================================
+
   areaServed: {
     "@type": "AdministrativeArea",
+
     name: "Bauchi State",
 
     containedInPlace: {
       "@type": "Country",
+
       name: "Nigeria",
     },
   },
 
+  // =======================================================
+  // CONTACT INFORMATION
+  // =======================================================
+
+  contactPoint: [
+    {
+      "@type": "ContactPoint",
+
+      contactType: "General enquiries",
+
+      email: contactEmail,
+
+      url: `${siteUrl}/contact`,
+
+      availableLanguage: ["English"],
+    },
+  ],
+
+  // =======================================================
+  // INSTITUTIONAL KNOWLEDGE AND DEVELOPMENT AREAS
+  // =======================================================
+
   knowsAbout: [
     "Economic Development",
+    "Social Development",
+    "Regional Development",
     "Investment Facilitation",
+    "Investment Research",
     "Economic Intelligence",
     "Public Policy",
     "Research and Publications",
     "Enterprise Development",
+    "Entrepreneurship",
+    "Small Business Development",
+    "Employment Opportunities",
     "Human Capital Development",
+    "Disability Inclusion",
+    "Inclusive Employment",
+    "Women and Girls Empowerment",
+    "Humanitarian Development",
+    "Community Development",
+    "Local Events and Conferences",
+    "Cultural Development",
     "Business and Technology",
     "Digital Transformation",
     "Agriculture",
+    "Solid Minerals",
     "Tourism",
+    "Energy",
+    "Infrastructure Development",
     "Sustainable Development",
+    "Advertising and Commercial Promotion",
     "Strategic Partnerships",
     "Public Private Partnerships",
   ],
 
+  // =======================================================
+  // OFFICIAL SOCIAL MEDIA CHANNELS
+  // =======================================================
+
   sameAs: [
-    "https://x.com/bdi_investNGR",
-    "https://www.linkedin.com/company/bauchi-development-initiative-bdi/",
+    socialLinks.x,
+    socialLinks.linkedin,
+    socialLinks.youtube,
+    socialLinks.whatsappChannel,
   ],
 };
 
@@ -308,11 +514,15 @@ const websiteSchema = {
 
   alternateName: "BDI",
 
-  description,
+  description: organizationDescription,
 
   inLanguage: "en-NG",
 
   publisher: {
+    "@id": `${siteUrl}/#organization`,
+  },
+
+  about: {
     "@id": `${siteUrl}/#organization`,
   },
 };
@@ -322,7 +532,10 @@ const websiteSchema = {
 // =========================================================
 
 function serializeJsonLd(data: object) {
-  return JSON.stringify(data).replace(/</g, "\\u003c");
+  return JSON.stringify(data).replace(
+    /</g,
+    "\\u003c"
+  );
 }
 
 // =========================================================
@@ -339,64 +552,92 @@ export default function RootLayout({
       lang="en-NG"
       className={`${sourceSans.variable} ${sourceSerif.variable}`}
     >
+
       <head>
-        {/* Organization structured data */}
+
+        {/* ===============================================
+            ORGANIZATION STRUCTURED DATA
+        =============================================== */}
 
         <script
           id="bdi-organization-schema"
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: serializeJsonLd(organizationSchema),
+            __html: serializeJsonLd(
+              organizationSchema
+            ),
           }}
         />
 
-        {/* Website structured data */}
+        {/* ===============================================
+            WEBSITE STRUCTURED DATA
+        =============================================== */}
 
         <script
           id="bdi-website-schema"
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: serializeJsonLd(websiteSchema),
+            __html: serializeJsonLd(
+              websiteSchema
+            ),
           }}
         />
+
       </head>
 
       <body className="font-sans bg-canvas text-ink antialiased">
-        {/* GOOGLE ANALYTICS */}
 
-        <Script
-          src={`https://www.googletagmanager.com/gtag/js?id=${analyticsId}`}
-          strategy="afterInteractive"
-        />
+        {/* ===============================================
+            GOOGLE ANALYTICS
+        =============================================== */}
 
-        <Script
-          id="google-analytics"
-          strategy="afterInteractive"
-        >
-          {`
-            window.dataLayer = window.dataLayer || [];
+        {analyticsEnabled && (
+          <>
 
-            function gtag() {
-              dataLayer.push(arguments);
-            }
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${analyticsId}`}
+              strategy="afterInteractive"
+            />
 
-            gtag('js', new Date());
-            gtag('config', '${analyticsId}');
-          `}
-        </Script>
+            <Script
+              id="google-analytics"
+              strategy="afterInteractive"
+            >
+              {`
+                window.dataLayer = window.dataLayer || [];
 
-        {/* GOOGLE ADSENSE */}
+                function gtag() {
+                  dataLayer.push(arguments);
+                }
+
+                gtag('js', new Date());
+
+                gtag('config', '${analyticsId}');
+              `}
+            </Script>
+
+          </>
+        )}
+
+        {/* ===============================================
+            GOOGLE ADSENSE
+            Enabled only when configured.
+        =============================================== */}
 
         {advertisingEnabled && (
+
           <Script
             id="google-adsense"
             src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClient}`}
             strategy="afterInteractive"
             crossOrigin="anonymous"
           />
+
         )}
 
-        {/* ACCESSIBILITY */}
+        {/* ===============================================
+            ACCESSIBILITY
+        =============================================== */}
 
         <a
           href="#main-content"
@@ -405,14 +646,23 @@ export default function RootLayout({
           Skip to main content
         </a>
 
-        {/* GLOBAL SCROLL CONFIGURATION */}
+        {/* ===============================================
+            GLOBAL SCROLL CONFIGURATION
+        =============================================== */}
 
         <GlobalScrollConfig />
 
-        {/* GLOBAL WEBSITE STRUCTURE */}
+        {/* ===============================================
+            GLOBAL WEBSITE STRUCTURE
+        =============================================== */}
 
         <div className="flex min-h-screen flex-col">
+
+          {/* GLOBAL HEADER */}
+
           <Header />
+
+          {/* PAGE CONTENT */}
 
           <main
             id="main-content"
@@ -422,13 +672,20 @@ export default function RootLayout({
             {children}
           </main>
 
+          {/* GLOBAL FOOTER */}
+
           <Footer />
+
         </div>
 
-        {/* BDI AI ASSISTANT */}
+        {/* ===============================================
+            BDI VIRTUAL ASSISTANT
+        =============================================== */}
 
         <AiChatBox />
+
       </body>
+
     </html>
   );
 }

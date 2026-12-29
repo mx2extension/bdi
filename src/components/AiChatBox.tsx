@@ -3,77 +3,111 @@
 import {
   useState,
   useEffect,
+  useLayoutEffect,
   useRef,
-  type FormEvent,
 } from "react";
 
-import Image from "next/image";
+import type { FormEvent } from "react";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 import {
   MessageCircle,
   X,
+  Minus,
   Send,
   RotateCcw,
   ArrowUpRight,
+  ArrowDown,
   CalendarDays,
   Briefcase,
-  TrendingUp,
-  Megaphone,
   Newspaper,
-  Plus,
+  TrendingUp,
   Radio,
-  Sparkles,
+  Headphones,
 } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/client";
 
 import {
   BDI_ASSISTANT_KNOWLEDGE,
+  BDI_EMAIL,
   BDI_WHATSAPP,
   BDI_WHATSAPP_CHANNEL,
-  type FAQ,
 } from "@/lib/bdi-faq";
 
-// ==========================================
+// ======================================================
 // TYPES
-// ==========================================
+// ======================================================
 
-interface ChatLink {
+type ChatLink = {
   label: string;
   href: string;
-  detail?: string;
-}
+  external?: boolean;
+};
 
-type ChatTopic =
+type KnowledgeItem = {
+  question: string;
+  answer: string;
+  keywords?: string[];
+  link?: ChatLink;
+  links?: ChatLink[];
+};
+
+type Topic =
+  | "general"
   | "events"
-  | "jobs"
+  | "careers"
   | "news"
-  | "investment"
-  | "general";
+  | "investment";
 
-interface ChatReply {
+type BotReply = {
   text: string;
   links?: ChatLink[];
-  topic?: ChatTopic;
-}
+  topic?: Topic;
+};
 
-interface ChatMessage extends ChatReply {
+type Message = {
   id: number;
   role: "user" | "bot";
-}
+  text: string;
+  links?: ChatLink[];
+};
 
-// ==========================================
-// INITIAL MESSAGE AND QUICK QUESTIONS
-// ==========================================
+type ViewportSize = {
+  height: number;
+  bottom: number;
+  mobile: boolean;
+};
 
-const welcomeMessage: ChatMessage = {
-  id: 0,
+type ScrollRequest =
+  | { type: "bottom" }
+  | { type: "top" }
+  | { type: "message"; id: number };
+
+type DateRange = {
+  start: string;
+  end: string;
+  label: string;
+};
+
+// ======================================================
+// CONFIGURATION
+// ======================================================
+
+const DISMISS_KEY = "bdi-assistant-dismissed";
+
+const knowledge: readonly KnowledgeItem[] =
+  BDI_ASSISTANT_KNOWLEDGE;
+
+const initialMessage: Message = {
+  id: 1,
   role: "bot",
-  topic: "general",
-
   text:
-    "Welcome to BDI! I can help you discover upcoming events, current job opportunities, investment proposals, development news, advertising services and more. What would you like to explore?",
+    "Welcome to BDI. I'm your virtual assistant.\n\n" +
+    "Ask me about events, employment opportunities, investment, " +
+    "advertising, development initiatives or Bauchi State.",
 };
 
 const quickQuestions = [
@@ -82,198 +116,159 @@ const quickQuestions = [
     question: "Show me upcoming events",
     icon: CalendarDays,
   },
-
   {
-    label: "Latest jobs",
-    question: "Show me the latest jobs",
+    label: "Find jobs",
+    question: "Show me available jobs",
     icon: Briefcase,
   },
-
-  {
-    label: "Investment",
-    question: "Show investment opportunities",
-    icon: TrendingUp,
-  },
-
-  {
-    label: "Advertise",
-    question: "How can I advertise my business?",
-    icon: Megaphone,
-  },
-
-  {
-    label: "Post a job",
-    question: "How can I post a job?",
-    icon: Plus,
-  },
-
   {
     label: "Latest news",
     question: "Show me the latest news",
     icon: Newspaper,
   },
+  {
+    label: "Investment",
+    question: "Show me investment opportunities",
+    icon: TrendingUp,
+  },
 ];
 
-// ==========================================
-// TEXT NORMALISATION
-// ==========================================
+// ======================================================
+// TEXT UTILITIES
+// ======================================================
 
 function normalize(value: string) {
   return value
     .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[^a-z0-9\s]/g, " ")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9\s-]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
 
-const stopWords = new Set([
-  "the",
-  "a",
-  "an",
-  "is",
-  "are",
-  "it",
-  "in",
-  "on",
-  "of",
-  "to",
-  "for",
-  "and",
-  "i",
-  "me",
-  "my",
-  "how",
-  "can",
-  "what",
-  "do",
-  "does",
-  "please",
-  "about",
-  "you",
-  "your",
-  "bdi",
-  "bauchi",
-  "state",
-]);
-
 function meaningfulWords(value: string) {
+  const ignored = new Set([
+    "a",
+    "an",
+    "the",
+    "to",
+    "of",
+    "in",
+    "on",
+    "for",
+    "is",
+    "are",
+    "be",
+    "it",
+    "can",
+    "i",
+    "me",
+    "my",
+    "you",
+    "your",
+    "we",
+    "our",
+    "do",
+    "does",
+    "how",
+    "what",
+    "when",
+    "where",
+    "about",
+    "show",
+    "please",
+  ]);
+
   return normalize(value)
     .split(" ")
     .filter(
       (word) =>
-        word.length > 2 &&
-        !stopWords.has(word)
+        word.length > 2 && !ignored.has(word)
     );
 }
 
-// ==========================================
-// INTELLIGENT FAQ MATCHING
-// ==========================================
+function containsPhrase(
+  input: string,
+  phrase: string
+) {
+  const normalizedPhrase = normalize(phrase);
 
-function findFAQ(input: string): FAQ | null {
+  if (!normalizedPhrase) return false;
 
-  const query = normalize(input);
+  return (
+    ` ${input} `.includes(
+      ` ${normalizedPhrase} `
+    )
+  );
+}
 
-  const inputWords =
-    meaningfulWords(input);
+// ======================================================
+// FAQ KNOWLEDGE MATCHING
+// ======================================================
 
-  let bestItem: FAQ | null = null;
+function findFAQ(input: string) {
+  const normalized = normalize(input);
+  const inputWords = meaningfulWords(input);
 
+  let best: KnowledgeItem | null = null;
   let bestScore = 0;
 
-  for (const item of BDI_ASSISTANT_KNOWLEDGE) {
-
+  for (const item of knowledge) {
     let score = 0;
 
-    const question =
-      normalize(item.question);
+    const question = normalize(item.question);
 
-    if (query === question) {
+    if (normalized === question) {
       score += 100;
     }
 
-    for (const keyword of item.keywords) {
-
-      const phrase = normalize(keyword);
-
-      if (!phrase) continue;
-
-      if (query === phrase) {
-
-        score += 40;
-
-      } else if (
-        ` ${query} `.includes(
-          ` ${phrase} `
-        )
-      ) {
-
-        score +=
-          phrase.split(" ").length > 1
-            ? 15
-            : 7;
-
+    if (normalized.length > 5) {
+      if (question.includes(normalized)) {
+        score += 18;
       }
-
     }
 
-    const questionWords =
-      meaningfulWords(
-        `${item.question} ${item.keywords.join(" ")}`
-      );
+    for (const keyword of item.keywords || []) {
+      if (containsPhrase(normalized, keyword)) {
+        score += keyword.includes(" ") ? 20 : 10;
+      }
+    }
+
+    const questionWords = meaningfulWords(
+      item.question
+    );
 
     for (const word of inputWords) {
-
       if (questionWords.includes(word)) {
         score += 3;
       }
-
     }
 
     if (score > bestScore) {
-
       bestScore = score;
-
-      bestItem = item;
-
+      best = item;
     }
-
   }
 
-  return bestScore >= 10
-    ? bestItem
-    : null;
-
+  return bestScore >= 10 ? best : null;
 }
 
-function faqReply(item: FAQ): ChatReply {
-
+function faqReply(item: KnowledgeItem): BotReply {
   return {
-
     text: item.answer,
-
-    links: item.link
-      ? [
-          {
-            label: item.link.label,
-            href: item.link.href,
-          },
-        ]
-      : [],
-
+    links:
+      item.links ||
+      (item.link ? [item.link] : []),
     topic: "general",
-
   };
-
 }
 
-// ==========================================
-// DATE HELPERS - WEST AFRICA TIME
-// ==========================================
+// ======================================================
+// DATE UTILITIES — BAUCHI / WEST AFRICA TIME
+// ======================================================
 
 function todayInBauchi() {
-
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Africa/Lagos",
     year: "numeric",
@@ -294,14 +289,9 @@ function todayInBauchi() {
   )?.value;
 
   return `${year}-${month}-${day}`;
-
 }
 
-function addDays(
-  value: string,
-  days: number
-) {
-
+function addDays(value: string, days: number) {
   const date = new Date(
     `${value}T00:00:00Z`
   );
@@ -311,13 +301,9 @@ function addDays(
   );
 
   return date.toISOString().slice(0, 10);
-
 }
 
-function formatDate(
-  value?: string | null
-) {
-
+function formatDate(value?: string | null) {
   if (!value) return "";
 
   const date = new Date(value);
@@ -326,1581 +312,1883 @@ function formatDate(
     return "";
   }
 
-  return date.toLocaleDateString("en-GB", {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Lagos",
     day: "numeric",
     month: "short",
     year: "numeric",
-    timeZone: "Africa/Lagos",
-  });
-
+  }).format(date);
 }
 
-const monthNames = [
-  "january",
-  "february",
-  "march",
-  "april",
-  "may",
-  "june",
-  "july",
-  "august",
-  "september",
-  "october",
-  "november",
-  "december",
-];
+function formatEventDates(
+  start: string,
+  end?: string | null
+) {
+  if (!end || start === end) {
+    return formatDate(start);
+  }
+
+  return `${formatDate(start)} – ${formatDate(end)}`;
+}
+
+function dateOnly(date: Date) {
+  return date.toISOString().slice(0, 10);
+}
+
+function getMonthRange(
+  year: number,
+  month: number
+): DateRange {
+  const start = new Date(
+    Date.UTC(year, month, 1)
+  );
+
+  const end = new Date(
+    Date.UTC(year, month + 1, 0)
+  );
+
+  return {
+    start: dateOnly(start),
+    end: dateOnly(end),
+    label: new Intl.DateTimeFormat("en-GB", {
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(start),
+  };
+}
 
 function getEventDateRange(
-  input: string
-) {
-
-  const query = input.toLowerCase();
-
+  question: string
+): DateRange {
+  const input = normalize(question);
   const today = todayInBauchi();
 
-  const [currentYear, currentMonth] =
-    today.split("-").map(Number);
+  const current = new Date(
+    `${today}T00:00:00Z`
+  );
 
-  const exactDate =
-    query.match(/\b\d{4}-\d{2}-\d{2}\b/)?.[0];
+  const year = current.getUTCFullYear();
+  const month = current.getUTCMonth();
+
+  // Specific date: YYYY-MM-DD
+
+  const exactDate = question.match(
+    /\b\d{4}-\d{2}-\d{2}\b/
+  )?.[0];
 
   if (exactDate) {
-
-    const date = new Date(
+    const parsed = new Date(
       `${exactDate}T00:00:00Z`
     );
 
     if (
-      Number.isFinite(date.getTime()) &&
-      date.toISOString().slice(0, 10) ===
-        exactDate
+      Number.isFinite(parsed.getTime()) &&
+      dateOnly(parsed) === exactDate
     ) {
-
       return {
         start: exactDate,
         end: exactDate,
         label: formatDate(exactDate),
-        href: `/events/date/${exactDate}`,
       };
-
     }
-
   }
 
-  if (/\btomorrow\b/.test(query)) {
+  if (containsPhrase(input, "today")) {
+    return {
+      start: today,
+      end: today,
+      label: "today",
+    };
+  }
 
+  if (containsPhrase(input, "tomorrow")) {
     const tomorrow = addDays(today, 1);
 
     return {
       start: tomorrow,
       end: tomorrow,
       label: "tomorrow",
-      href: `/events/date/${tomorrow}`,
     };
-
   }
 
-  if (/\btoday\b/.test(query)) {
+  const mondayOffset =
+    (current.getUTCDay() + 6) % 7;
 
+  const monday = addDays(
+    today,
+    -mondayOffset
+  );
+
+  if (containsPhrase(input, "next week")) {
     return {
-      start: today,
-      end: today,
-      label: "today",
-      href: `/events/date/${today}`,
-    };
-
-  }
-
-  if (/\bnext week\b/.test(query)) {
-
-    const date = new Date(
-      `${today}T00:00:00Z`
-    );
-
-    const weekday = (
-      date.getUTCDay() + 6
-    ) % 7;
-
-    const start = addDays(
-      today,
-      7 - weekday
-    );
-
-    return {
-      start,
-      end: addDays(start, 6),
+      start: addDays(monday, 7),
+      end: addDays(monday, 13),
       label: "next week",
-      href: `/events?month=${start.slice(0, 7)}`,
     };
-
   }
 
-  if (/\bthis week\b/.test(query)) {
-
-    const date = new Date(
-      `${today}T00:00:00Z`
-    );
-
-    const weekday = (
-      date.getUTCDay() + 6
-    ) % 7;
-
+  if (containsPhrase(input, "this week")) {
     return {
       start: today,
-      end: addDays(today, 6 - weekday),
-      label: "this week",
-      href: `/events?month=${today.slice(0, 7)}`,
+      end: addDays(monday, 6),
+      label: "the rest of this week",
     };
-
   }
 
-  let year = currentYear;
-
-  let month = currentMonth;
-
-  let monthSelected = false;
-
-  if (/\bnext month\b/.test(query)) {
-
-    monthSelected = true;
-
-    month += 1;
-
-    if (month > 12) {
-      month = 1;
-      year += 1;
-    }
-
-  } else if (/\bthis month\b/.test(query)) {
-
-    monthSelected = true;
-
-  } else {
-
-    const namedMonth =
-      monthNames.findIndex((name) =>
-        new RegExp(`\\b${name}\\b`).test(query)
-      );
-
-    if (namedMonth >= 0) {
-
-      monthSelected = true;
-
-      month = namedMonth + 1;
-
-      const explicitYear =
-        query.match(/\b20\d{2}\b/)?.[0];
-
-      if (explicitYear) {
-
-        year = Number(explicitYear);
-
-      } else if (month < currentMonth) {
-
-        year += 1;
-
-      }
-
-    }
-
+  if (containsPhrase(input, "next month")) {
+    return getMonthRange(year, month + 1);
   }
 
-  if (monthSelected) {
-
-    const monthKey =
-      `${year}-${String(month).padStart(2, "0")}`;
-
-    const lastDay = new Date(
-      Date.UTC(year, month, 0)
-    ).getUTCDate();
+  if (containsPhrase(input, "this month")) {
+    const range = getMonthRange(year, month);
 
     return {
-
-      start: `${monthKey}-01`,
-
-      end:
-        `${monthKey}-${String(lastDay).padStart(2, "0")}`,
-
-      label:
-        `${monthNames[month - 1][0].toUpperCase()}${monthNames[month - 1].slice(1)} ${year}`,
-
-      href: `/events?month=${monthKey}`,
-
+      ...range,
+      start: today,
     };
+  }
 
+  const months = [
+    "january",
+    "february",
+    "march",
+    "april",
+    "may",
+    "june",
+    "july",
+    "august",
+    "september",
+    "october",
+    "november",
+    "december",
+  ];
+
+  const requestedMonth = months.findIndex(
+    (name) => containsPhrase(input, name)
+  );
+
+  if (requestedMonth >= 0) {
+    const explicitYear = input.match(
+      /\b20\d{2}\b/
+    )?.[0];
+
+    const requestedYear = explicitYear
+      ? Number(explicitYear)
+      : requestedMonth < month
+        ? year + 1
+        : year;
+
+    return getMonthRange(
+      requestedYear,
+      requestedMonth
+    );
   }
 
   return {
     start: today,
     end: addDays(today, 90),
     label: "the next 90 days",
-    href: "/events",
   };
-
 }
 
-// ==========================================
-// PUBLIC LIVE EVENTS
-// ==========================================
+// ======================================================
+// LIVE EVENTS
+// ======================================================
 
 async function getLiveEvents(
-  input: string
-): Promise<ChatReply> {
-
+  question: string
+): Promise<BotReply> {
   const supabase = createClient();
 
-  const range = getEventDateRange(input);
+  const range = getEventDateRange(question);
 
-  const query = normalize(input);
+  const input = normalize(question);
 
-  let request = supabase
+  let query = supabase
     .from("events")
     .select(
-      "id,title,category,location,venue,start_date,end_date"
+      "id, title, category, location, venue, start_date, end_date"
     )
     .eq("review_status", "approved")
     .eq("event_status", "scheduled")
     .lte("start_date", range.end)
-    .gte("end_date", range.start);
-
-  if (
-    /\b(football|sport|sports|match|matches)\b/.test(
-      query
-    )
-  ) {
-
-    request = request.ilike(
-      "category",
-      "%Sport%"
+    .or(
+      `end_date.gte.${range.start},and(end_date.is.null,start_date.gte.${range.start})`
     );
 
+  if (/\bsports?\b|\bfootball\b/.test(input)) {
+    query = query.ilike("category", "%sport%");
   } else if (
-    /\b(culture|cultural|festival|festivals)\b/.test(
-      query
-    )
+    /\beducation\b|\bacademic\b/.test(input)
   ) {
-
-    request = request.ilike(
+    query = query.ilike(
       "category",
-      "%Culture%"
+      "%education%"
     );
-
   } else if (
-    /\b(education|training|workshop|workshops)\b/.test(
-      query
+    /\bcultural\b|\bculture\b|\bfestival\b/.test(
+      input
     )
   ) {
-
-    request = request.ilike(
+    query = query.ilike(
       "category",
-      "%Education%"
+      "%culture%"
     );
-
+  } else if (
+    /\bbusiness\b|\bentrepreneurship\b/.test(
+      input
+    )
+  ) {
+    query = query.ilike(
+      "category",
+      "%business%"
+    );
   }
 
-  const { data, error } = await request
+  const { data, error } = await query
     .order("start_date", {
       ascending: true,
     })
     .limit(5);
 
   if (error) {
-
     return {
       text:
-        "I couldn't retrieve the current events right now. Please visit the events calendar for the latest published listings.",
-
+        "I couldn't retrieve the event calendar at the moment. " +
+        "You can still explore published events directly on the website.",
       links: [
         {
-          label: "Open the events calendar",
-          href: range.href,
+          label: "Open event calendar",
+          href: "/events",
         },
       ],
-
       topic: "events",
     };
-
   }
 
   if (!data?.length) {
-
     return {
-
       text:
-        `No matching published events were found for ${range.label}. You can explore another date or submit an event for review.`,
-
+        `I couldn't find any matching published events for ${range.label}.\n\n` +
+        "You can explore other dates or submit an upcoming event for review.",
       links: [
         {
-          label: "Browse the events calendar",
-          href: range.href,
+          label: "Explore event calendar",
+          href: "/events",
         },
         {
           label: "Submit an event",
           href: "/events/submit",
         },
       ],
-
       topic: "events",
-
     };
-
   }
 
+  const results = data.map(
+    (event, index) =>
+      `${index + 1}. ${event.title}\n` +
+      `${formatEventDates(
+        event.start_date,
+        event.end_date
+      )}\n` +
+      `${event.venue || event.location || "Bauchi State"}` +
+      `${event.category ? ` · ${event.category}` : ""}`
+  );
+
   return {
-
     text:
-      `Here are ${data.length} published events found for ${range.label}. Select an event to see its full information.`,
-
+      `Here are published events for ${range.label}:\n\n` +
+      results.join("\n\n"),
     links: [
-
       ...data.map((event) => ({
-
         label: event.title,
-
-        href:
-          `/events/${encodeURIComponent(event.id)}`,
-
-        detail: [
-          formatDate(event.start_date),
-
-          event.venue ||
-            event.location ||
-            "Bauchi State",
-        ]
-          .filter(Boolean)
-          .join(" · "),
-
+        href: `/events/${event.id}`,
       })),
-
       {
-        label: "View the full calendar",
-        href: range.href,
+        label: "View full event calendar",
+        href: "/events",
       },
-
     ],
-
     topic: "events",
-
   };
-
 }
 
-// ==========================================
-// PUBLIC LIVE JOB OPPORTUNITIES
-// ==========================================
+// ======================================================
+// LIVE EMPLOYMENT OPPORTUNITIES
+// ======================================================
 
 async function getLiveJobs(
-  input: string
-): Promise<ChatReply> {
-
+  question: string
+): Promise<BotReply> {
   const supabase = createClient();
 
-  const query = normalize(input);
+  const now = new Date().toISOString();
+  const input = normalize(question);
 
-  let request = supabase
+  let query = supabase
     .from("careers")
     .select(
-      "id,title,location,type,application_deadline"
+      "id, title, location, type, application_deadline"
     )
+    .eq("is_published", true)
     .eq("review_status", "approved")
-    .eq("is_published", true);
-
-  if (/\babuja\b/.test(query)) {
-
-    request = request.ilike(
-      "location",
-      "%Abuja%"
+    .or(
+      `application_deadline.is.null,application_deadline.gt.${now}`
     );
 
-  } else if (/\blagos\b/.test(query)) {
+  const locations = [
+    "bauchi",
+    "abuja",
+    "lagos",
+    "kano",
+    "kaduna",
+    "gombe",
+    "jigawa",
+    "jos",
+  ];
 
-    request = request.ilike(
+  const requestedLocation = locations.find(
+    (location) =>
+      containsPhrase(input, location)
+  );
+
+  if (requestedLocation) {
+    query = query.ilike(
       "location",
-      "%Lagos%"
+      `%${requestedLocation}%`
     );
-
-  } else if (
-    /\b(in bauchi|bauchi jobs|bauchi vacancies)\b/.test(
-      query
-    )
-  ) {
-
-    request = request.ilike(
-      "location",
-      "%Bauchi%"
-    );
-
   }
 
   const jobKeywords = [
-    "teach",
-    "account",
-    "nurse",
+    "accountant",
+    "teacher",
+    "engineer",
     "developer",
     "driver",
-    "engineer",
-    "intern",
-    "marketing",
-    "sales",
     "manager",
-    "security",
+    "nurse",
+    "designer",
+    "internship",
+    "sales",
+    "marketing",
   ];
 
-  const jobKeyword = jobKeywords.find(
-    (keyword) => query.includes(keyword)
+  const keyword = jobKeywords.find(
+    (word) => containsPhrase(input, word)
   );
 
-  if (jobKeyword) {
-
-    request = request.ilike(
+  if (keyword) {
+    query = query.ilike(
       "title",
-      `%${jobKeyword}%`
+      `%${keyword}%`
     );
-
   }
 
-  const now = new Date().toISOString();
-
-  const { data, error } = await request
-
-    .or(
-      `application_deadline.is.null,application_deadline.gt.${now}`
-    )
-
+  const { data, error } = await query
     .order("created_at", {
       ascending: false,
     })
-
     .limit(5);
 
   if (error) {
-
     return {
-
       text:
-        "I couldn't retrieve the current vacancies right now. Please visit our careers page for the latest opportunities.",
-
+        "I couldn't retrieve current vacancies at the moment. " +
+        "Please visit our careers directory.",
       links: [
         {
-          label: "Browse current vacancies",
+          label: "View careers",
           href: "/careers",
         },
       ],
-
-      topic: "jobs",
-
+      topic: "careers",
     };
-
   }
 
   if (!data?.length) {
-
     return {
-
       text:
-        "No matching active vacancies were found on BDI for this search. Check the careers page regularly for new opportunities.",
-
+        "There are currently no published vacancies matching your request. " +
+        "You can explore other job opportunities on our careers page.",
       links: [
         {
-          label: "Visit careers",
+          label: "Browse all vacancies",
           href: "/careers",
         },
       ],
-
-      topic: "jobs",
-
+      topic: "careers",
     };
-
   }
 
+  const results = data.map(
+    (job, index) =>
+      `${index + 1}. ${job.title}\n` +
+      `${job.location || "Location not specified"}` +
+      `${job.type ? ` · ${job.type}` : ""}\n` +
+      `${
+        job.application_deadline
+          ? `Application deadline: ${formatDate(
+              job.application_deadline
+            )}`
+          : "Check the listing for application details."
+      }`
+  );
+
   return {
-
     text:
-      "Here are some current published vacancies. Open each opportunity to review the employer's application instructions.",
-
+      "Here are some currently available employment opportunities:\n\n" +
+      results.join("\n\n"),
     links: [
-
       ...data.map((job) => ({
-
         label: job.title,
-
-        href:
-          `/careers/${encodeURIComponent(job.id)}`,
-
-        detail: [
-
-          job.location,
-
-          job.type,
-
-          job.application_deadline
-            ? `Deadline: ${formatDate(
-                job.application_deadline
-              )}`
-            : null,
-
-        ]
-          .filter(Boolean)
-          .join(" · "),
-
+        href: `/careers/${job.id}`,
       })),
-
       {
-        label: "View all careers and opportunities",
+        label: "Browse all employment opportunities",
         href: "/careers",
       },
-
     ],
-
-    topic: "jobs",
-
+    topic: "careers",
   };
-
 }
 
-// ==========================================
-// PUBLIC LIVE NEWS
-// ==========================================
+// ======================================================
+// LIVE NEWS
+// ======================================================
 
-async function getLiveNews(): Promise<ChatReply> {
-
+async function getLiveNews(): Promise<BotReply> {
   const supabase = createClient();
 
   const { data, error } = await supabase
-
     .from("news")
-
-    .select(
-      "slug,title,published_at"
-    )
-
+    .select("slug, title, published_at")
     .eq("is_published", true)
-
     .order("published_at", {
       ascending: false,
       nullsFirst: false,
     })
-
     .limit(5);
 
   if (error || !data?.length) {
-
     return {
-
       text:
-        "Visit our media centre for the latest available development news and institutional updates.",
-
+        "I couldn't find any recent published articles at the moment. " +
+        "You can visit our news directory directly.",
       links: [
         {
-          label: "Visit the media centre",
+          label: "News and insights",
           href: "/media/news",
         },
       ],
-
       topic: "news",
-
     };
-
   }
 
   return {
-
     text:
-      "Here are the latest published news articles and updates from BDI.",
-
+      "Here are the latest published news articles and insights:\n\n" +
+      data
+        .map(
+          (article, index) =>
+            `${index + 1}. ${article.title}\n` +
+            `${formatDate(article.published_at)}`
+        )
+        .join("\n\n"),
     links: [
-
       ...data
-        .filter((article) => Boolean(article.slug))
+        .filter((article) => article.slug)
         .map((article) => ({
-
           label: article.title,
-
-          href:
-            `/media/news/${encodeURIComponent(article.slug)}`,
-
-          detail: formatDate(
-            article.published_at
-          ),
-
+          href: `/media/news/${encodeURIComponent(
+            article.slug
+          )}`,
         })),
-
       {
-        label: "View all news",
+        label: "Explore all news",
         href: "/media/news",
       },
-
     ],
-
     topic: "news",
-
   };
-
 }
 
-// ==========================================
-// PUBLIC INVESTMENT OPPORTUNITIES
-// ==========================================
+// ======================================================
+// LIVE INVESTMENT OPPORTUNITIES
+// ======================================================
 
-async function getLiveInvestments(): Promise<ChatReply> {
-
+async function getLiveInvestments(): Promise<BotReply> {
   const supabase = createClient();
 
   const { data, error } = await supabase
-
     .from("investment_opportunities")
-
-    .select(
-      "id,title,category,location"
-    )
-
+    .select("id, title, category, location")
     .eq("is_published", true)
-
     .order("sort_order", {
       ascending: true,
     })
-
     .limit(5);
 
   if (error || !data?.length) {
-
     return {
-
       text:
-        "Visit our Investment Map to explore published proposals and identified areas of economic interest.",
-
+        "You can explore BDI's proposed investment opportunities and " +
+        "development frameworks through our Investment Map.",
       links: [
         {
-          label: "Explore the Investment Map",
+          label: "Investment Map",
           href: "/investment-map",
         },
+        {
+          label: "Contact BDI",
+          href: "/contact",
+        },
       ],
-
       topic: "investment",
-
     };
-
   }
 
   return {
-
     text:
-      "Here are some published investment proposals and identified opportunities. These are research and development concepts, not guarantees of commercial viability or financial returns.",
-
+      "Here are some of the published investment opportunities and proposed development frameworks:\n\n" +
+      data
+        .map(
+          (item, index) =>
+            `${index + 1}. ${item.title}\n` +
+            `${item.category || "Development opportunity"}` +
+            `${item.location ? ` · ${item.location}` : ""}`
+        )
+        .join("\n\n") +
+      "\n\nThese are identified opportunities and proposed frameworks, not guaranteed investment returns.",
     links: [
-
       ...data.map((item) => ({
-
         label: item.title,
-
-        href:
-          `/investment-map/${encodeURIComponent(item.id)}`,
-
-        detail: [
-          item.category,
-          item.location,
-        ]
-          .filter(Boolean)
-          .join(" · "),
-
+        href: `/investment-map/${item.id}`,
       })),
-
       {
-        label: "Explore all investment proposals",
+        label: "Explore full Investment Map",
         href: "/investment-map",
       },
-
     ],
-
     topic: "investment",
-
   };
-
 }
 
-// ==========================================
-// MAIN RESPONSE ENGINE
-// ==========================================
+// ======================================================
+// ASSISTANT RESPONSE ENGINE
+// ======================================================
 
 async function getBotResponse(
-  input: string,
-  previousTopic: ChatTopic
-): Promise<ChatReply> {
-
-  const query = normalize(input);
+  question: string,
+  previousTopic: Topic
+): Promise<BotReply> {
+  const input = normalize(question);
 
   if (
-    /^(hi|hello|hey|good morning|good afternoon|good evening|sannu|assalamu alaikum)$/.test(
-      query
+    /^(hi|hello|hey|good morning|good evening|good afternoon)$/.test(
+      input
     )
   ) {
-
     return {
-
       text:
-        "Hello! Welcome to BDI. Would you like to explore upcoming events, job opportunities, investment information or another service?",
-
-      links: [
-        {
-          label: "Upcoming events",
-          href: "/events",
-        },
-        {
-          label: "Careers and opportunities",
-          href: "/careers",
-        },
-      ],
-
+        "Hello! How can I help you today?\n\n" +
+        "I can help you find upcoming events, employment opportunities, " +
+        "investment information, news and BDI services.",
       topic: "general",
-
     };
-
   }
 
   if (
-    /^(thank you|thanks|thank you very much)$/.test(
-      query
+    /^(thanks|thank you|thank you very much|great|okay|ok)$/.test(
+      input
     )
   ) {
-
     return {
-
       text:
-        "You're welcome. Feel free to ask another question whenever you need assistance.",
-
+        "You're welcome. Feel free to ask me anything else about BDI.",
       topic: previousTopic,
-
     };
-
   }
 
-  // Never request confidential management details.
-
   if (
-    /\b(lost code|forgot code|recover code|management code)\b/.test(
-      query
+    /\b(lost|forgot|forgotten)\b/.test(input) &&
+    /\b(code|password|reference|access)\b/.test(
+      input
     )
   ) {
-
     return {
-
       text:
-        "If you need help recovering a vacancy management code, contact our official WhatsApp support. Please do not enter your secret code, password or confidential information into this chat.",
-
+        "If you have lost your vacancy management code or another important reference, please contact the BDI support team directly.",
       links: [
-
         {
-          label: "Request WhatsApp assistance",
+          label: "Contact BDI",
+          href: "/contact",
+        },
+        {
+          label: "WhatsApp support",
           href: BDI_WHATSAPP,
+          external: true,
         },
-
-        {
-          label: "Manage a vacancy",
-          href: "/careers/manage-job",
-        },
-
       ],
-
-      topic: "jobs",
-
+      topic: "general",
     };
-
   }
 
-  const matchedFAQ = findFAQ(input);
-
-  // Prioritise user instructions and administrative HOW-TO questions.
-
   if (
-
-    matchedFAQ &&
-
-    /\b(submit|upload|publish|post|approve|approval|manage|edit|remove|delete|close|recover|mandatory|advertise|sponsor|share|contact|partner|download|apply)\b/.test(
-      query
-    )
-
+    containsPhrase(input, "whatsapp channel")
   ) {
-
-    return faqReply(matchedFAQ);
-
-  }
-
-  // Inclusion questions are answered without
-  // guessing disability inclusion database fields.
-
-  if (
-    matchedFAQ &&
-    /\b(disability|disabilities|inclusive|inclusion|special needs)\b/.test(
-      query
-    )
-  ) {
-
-    return faqReply(matchedFAQ);
-
-  }
-
-  // WhatsApp channel.
-
-  if (
-    /\b(whatsapp channel|join channel|follow channel)\b/.test(
-      query
-    )
-  ) {
-
     return {
-
       text:
-        "Follow the official BDI WhatsApp channel for available updates on events, jobs and development opportunities.",
-
+        "Follow BDI's official WhatsApp channel for updates, events, employment opportunities and development news.",
       links: [
         {
-          label: "Follow our WhatsApp channel",
+          label: "Join our WhatsApp channel",
           href: BDI_WHATSAPP_CHANNEL,
+          external: true,
         },
       ],
-
       topic: "general",
-
     };
-
   }
 
-  // Live event search and contextual date follow-ups.
+  const matchedFAQ = findFAQ(question);
 
-  const eventIntent =
-    /\b(event|events|calendar|football|matches|festival|festivals|conference|conferences|workshop|workshops)\b/.test(
-      query
+  // Prioritise questions about procedures,
+  // publishing, advertising and administration.
+
+  const procedural =
+    /\b(submit|publish|post|approve|edit|delete|manage|advertise|advertising|sponsor|sponsorship|payment|partner|contact|register|registration)\b/.test(
+      input
+    ) ||
+    /\b(disability|disabled|inclusion|inclusive|accessibility)\b/.test(
+      input
     );
 
-  const dateFollowUp =
-    previousTopic === "events" &&
-    (
-      /\b(today|tomorrow|next month|this month|next week|this week)\b/.test(
-        query
-      ) ||
+  if (procedural && matchedFAQ) {
+    return faqReply(matchedFAQ);
+  }
 
-      monthNames.some(
-        (month) =>
-          new RegExp(
-            `\\b${month}\\b`
-          ).test(query)
-      ) ||
-
-      /\d{4}-\d{2}-\d{2}/.test(input)
+  const datedQuestion =
+    /\b(today|tomorrow|next week|this week|next month|this month|january|february|march|april|may|june|july|august|september|october|november|december)\b/.test(
+      input
+    ) ||
+    /\b\d{4}-\d{2}-\d{2}\b/.test(
+      question
     );
 
-  if (
-    dateFollowUp ||
+  const requestsEvents =
+    /\b(event|events|calendar|festival|festivals|conference|conferences|concert|concerts)\b/.test(
+      input
+    ) ||
+    containsPhrase(input, "what is happening") ||
+    containsPhrase(input, "whats happening") ||
     (
-      eventIntent &&
-      !/\b(cancel|postpone|fee|how to submit)\b/.test(
-        query
-      )
-    )
-  ) {
+      previousTopic === "events" &&
+      datedQuestion
+    );
 
-    return getLiveEvents(input);
-
+  if (requestsEvents) {
+    return getLiveEvents(question);
   }
 
-  // Live job search.
+  const requestsJobs =
+    /\b(job|jobs|vacancy|vacancies|employment|career|careers|internship|internships)\b/.test(
+      input
+    );
 
-  if (
-    /\b(job|jobs|vacancy|vacancies|careers|internship|internships)\b/.test(
-      query
-    )
-  ) {
+  if (requestsJobs) {
+    if (
+      procedural &&
+      matchedFAQ
+    ) {
+      return faqReply(matchedFAQ);
+    }
 
-    return getLiveJobs(input);
-
+    return getLiveJobs(question);
   }
 
-  // Live news.
+  const requestsNews =
+    /\b(news|headlines|articles)\b/.test(input) ||
+    containsPhrase(input, "latest updates");
 
-  if (
-    /\b(news|latest articles|recent articles|latest updates)\b/.test(
-      query
-    )
-  ) {
-
+  if (requestsNews) {
     return getLiveNews();
-
   }
 
-  // Live investment opportunities.
+  const requestsInvestment =
+    containsPhrase(
+      input,
+      "investment opportunities"
+    ) ||
+    containsPhrase(
+      input,
+      "available investments"
+    ) ||
+    containsPhrase(
+      input,
+      "investment proposals"
+    );
 
-  if (
-    /\b(investment opportunities|investment proposals|investment map)\b/.test(
-      query
-    )
-  ) {
-
+  if (requestsInvestment) {
     return getLiveInvestments();
-
   }
-
-  // General information.
 
   if (matchedFAQ) {
-
     return faqReply(matchedFAQ);
-
   }
 
-  // Honest fallback instead of inventing answers.
-
   return {
-
     text:
-      "I don't have a reliable answer to that question yet. I can assist with BDI services, Bauchi State information, upcoming events, jobs, published research and partnerships. You can also contact our team directly.",
-
+      "I don't have a reliable answer to that question at the moment.\n\n" +
+      "You can explore the BDI website, check our frequently asked questions, " +
+      "or speak directly with our team.",
     links: [
-
-      {
-        label: "Contact BDI on WhatsApp",
-        href: BDI_WHATSAPP,
-      },
-
       {
         label: "Frequently asked questions",
         href: "/faqs",
       },
-
+      {
+        label: "Contact BDI",
+        href: "/contact",
+      },
+      {
+        label: "Speak to us on WhatsApp",
+        href: BDI_WHATSAPP,
+        external: true,
+      },
     ],
-
     topic: "general",
-
   };
-
 }
 
-// ==========================================
-// CHAT RESPONSE LINKS
-// ==========================================
+// ======================================================
+// SAFE MESSAGE LINKS
+// ======================================================
 
-function ChatMessageLinks({
-  links,
-  onNavigate,
+function MessageLink({
+  link,
 }: {
-  links: ChatLink[];
-  onNavigate: () => void;
+  link: ChatLink;
 }) {
+  const external =
+    /^https?:\/\//i.test(link.href) ||
+    /^mailto:/i.test(link.href);
+
+  const className =
+    "flex w-full items-center justify-between gap-2 " +
+    "border border-[#0F4C3A]/15 bg-[#eef2eb] " +
+    "px-3 py-2.5 text-xs font-semibold " +
+    "text-[#0F4C3A] transition-colors " +
+    "hover:bg-[#e1eae2]";
+
+  if (external) {
+    return (
+      <a
+        href={link.href}
+        target={
+          link.href.startsWith("mailto:")
+            ? undefined
+            : "_blank"
+        }
+        rel="noopener noreferrer"
+        className={className}
+      >
+        <span className="min-w-0 break-words">
+          {link.label}
+        </span>
+
+        <ArrowUpRight
+          size={13}
+          className="shrink-0"
+          aria-hidden="true"
+        />
+      </a>
+    );
+  }
+
+  if (
+    !link.href.startsWith("/") ||
+    link.href.startsWith("//")
+  ) {
+    return null;
+  }
 
   return (
+    <Link
+      href={link.href}
+      className={className}
+    >
+      <span className="min-w-0 break-words">
+        {link.label}
+      </span>
 
-    <div className="mt-3 space-y-2 border-t border-gray-200 pt-3">
-
-      {links.map((link, index) => {
-
-        const external =
-          /^https?:\/\//i.test(link.href);
-
-        const content = (
-
-          <>
-
-            <div className="min-w-0 flex-1">
-
-              <p className="break-words text-xs font-semibold leading-relaxed text-primary">
-
-                {link.label}
-
-              </p>
-
-              {link.detail && (
-
-                <p className="mt-1 text-[11px] leading-relaxed text-gray-500">
-
-                  {link.detail}
-
-                </p>
-
-              )}
-
-            </div>
-
-            <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-primary" />
-
-          </>
-
-        );
-
-        const className =
-          "flex items-start gap-2 border border-gray-200 bg-[#f7f5ef] p-2.5 transition-colors hover:border-primary hover:bg-[#eaf0e8]";
-
-        return external ? (
-
-          <a
-            key={`${link.href}-${index}`}
-            href={link.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={className}
-          >
-
-            {content}
-
-          </a>
-
-        ) : (
-
-          <Link
-            key={`${link.href}-${index}`}
-            href={link.href}
-            onClick={onNavigate}
-            className={className}
-          >
-
-            {content}
-
-          </Link>
-
-        );
-
-      })}
-
-    </div>
-
+      <ArrowUpRight
+        size={13}
+        className="shrink-0"
+        aria-hidden="true"
+      />
+    </Link>
   );
-
 }
 
-// ==========================================
-// MAIN FLOATING CHAT ASSISTANT
-// ==========================================
+// ======================================================
+// CHAT COMPONENT
+// ======================================================
 
 export default function AiChatBox() {
+  const pathname = usePathname();
 
-  const [isOpen, setIsOpen] =
-    useState(false);
+  const [open, setOpen] = useState(false);
 
-  const [messages, setMessages] =
-    useState<ChatMessage[]>([
-      welcomeMessage,
-    ]);
+  const [dismissed, setDismissed] = useState<
+    boolean | null
+  >(null);
 
-  const [input, setInput] =
-    useState("");
+  const [messages, setMessages] = useState<
+    Message[]
+  >([initialMessage]);
 
-  const [isTyping, setIsTyping] =
-    useState(false);
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const topicRef =
-    useRef<ChatTopic>("general");
+  const [topic, setTopic] =
+    useState<Topic>("general");
 
-  const messageIdRef =
-    useRef(1);
+  const [unread, setUnread] = useState(false);
 
-  const requestIdRef =
-    useRef(0);
+  const [viewport, setViewport] =
+    useState<ViewportSize | null>(null);
 
-  const busyRef =
-    useRef(false);
-
-  const messagesEndRef =
+  const scrollRef =
     useRef<HTMLDivElement>(null);
 
   const inputRef =
     useRef<HTMLInputElement>(null);
 
+  const launcherRef =
+    useRef<HTMLButtonElement>(null);
+
+  const nextMessageId = useRef(2);
+
+  const requestId = useRef(0);
+
+  const inFlight = useRef(false);
+
+  const followsConversation = useRef(true);
+
+  const savedScrollPosition = useRef(0);
+
+  const wasOpen = useRef(false);
+
+  const pendingScroll =
+    useRef<ScrollRequest | null>(null);
+
+  // ====================================================
+  // RESTORE DISMISSAL PREFERENCE
+  // ====================================================
+
   useEffect(() => {
+    try {
+      setDismissed(
+        sessionStorage.getItem(DISMISS_KEY) === "true"
+      );
+    } catch {
+      setDismissed(false);
+    }
+  }, []);
 
-    if (isOpen) {
+  // ====================================================
+  // RESPONSIVE VIEWPORT & MOBILE KEYBOARD
+  // ====================================================
 
-      messagesEndRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "nearest",
+  useEffect(() => {
+    function updateViewport() {
+      const visualViewport =
+        window.visualViewport;
+
+      const availableHeight =
+        visualViewport?.height ||
+        window.innerHeight;
+
+      const keyboardOffset = visualViewport
+        ? Math.max(
+            0,
+            window.innerHeight -
+              visualViewport.height -
+              visualViewport.offsetTop
+          )
+        : 0;
+
+      setViewport({
+        height: availableHeight,
+        bottom: keyboardOffset,
+        mobile: window.innerWidth < 640,
       });
-
     }
 
-  }, [messages, isTyping, isOpen]);
+    updateViewport();
 
-  // ========================================
-  // SEND MESSAGE
-  // ========================================
+    window.addEventListener(
+      "resize",
+      updateViewport
+    );
 
-  async function handleSend(
-    text: string
-  ) {
+    window.visualViewport?.addEventListener(
+      "resize",
+      updateViewport
+    );
 
-    const value = text.trim().slice(0, 500);
+    window.visualViewport?.addEventListener(
+      "scroll",
+      updateViewport
+    );
 
-    if (!value || busyRef.current) {
+    return () => {
+      window.removeEventListener(
+        "resize",
+        updateViewport
+      );
+
+      window.visualViewport?.removeEventListener(
+        "resize",
+        updateViewport
+      );
+
+      window.visualViewport?.removeEventListener(
+        "scroll",
+        updateViewport
+      );
+    };
+  }, []);
+
+  // ====================================================
+  // CONTROLLED CONVERSATION SCROLLING
+  // ====================================================
+
+  useLayoutEffect(() => {
+    if (!open) {
+      wasOpen.current = false;
       return;
     }
 
-    busyRef.current = true;
+    const container = scrollRef.current;
 
-    const requestId =
-      ++requestIdRef.current;
+    if (!container) return;
+
+    const reopening = !wasOpen.current;
+
+    wasOpen.current = true;
+
+    const request = pendingScroll.current;
+
+    if (request) {
+      pendingScroll.current = null;
+
+      if (request.type === "top") {
+        container.scrollTop = 0;
+      }
+
+      if (request.type === "bottom") {
+        container.scrollTop =
+          container.scrollHeight;
+      }
+
+      if (request.type === "message") {
+        const message = container.querySelector(
+          `[data-message-id="${request.id}"]`
+        );
+
+        if (message) {
+          const position =
+            message.getBoundingClientRect().top -
+            container.getBoundingClientRect().top +
+            container.scrollTop -
+            12;
+
+          // Scroll only inside the chat.
+          // Long answers begin at the top.
+
+          container.scrollTop = Math.max(
+            0,
+            position
+          );
+        }
+      }
+
+      savedScrollPosition.current =
+        container.scrollTop;
+
+      return;
+    }
+
+    // Restore the reading position after minimising.
+
+    if (reopening) {
+      container.scrollTop =
+        savedScrollPosition.current;
+    }
+  }, [open, messages, loading]);
+
+  function handleMessageScroll() {
+    const container = scrollRef.current;
+
+    if (!container) return;
+
+    savedScrollPosition.current =
+      container.scrollTop;
+
+    const distanceFromBottom =
+      container.scrollHeight -
+      container.clientHeight -
+      container.scrollTop;
+
+    followsConversation.current =
+      distanceFromBottom < 75;
+
+    if (distanceFromBottom < 75) {
+      setUnread(false);
+    }
+  }
+
+  // ====================================================
+  // OPEN, MINIMISE & DISMISS
+  // ====================================================
+
+  function openChat() {
+    if (messages.length === 1) {
+      pendingScroll.current = {
+        type: "top",
+      };
+    }
+
+    setOpen(true);
+  }
+
+  function minimiseChat() {
+    if (scrollRef.current) {
+      savedScrollPosition.current =
+        scrollRef.current.scrollTop;
+    }
+
+    inputRef.current?.blur();
+
+    setOpen(false);
+  }
+
+  function dismissChat() {
+    inputRef.current?.blur();
+
+    requestId.current += 1;
+    inFlight.current = false;
+
+    setOpen(false);
+    setLoading(false);
+    setDismissed(true);
+
+    try {
+      sessionStorage.setItem(
+        DISMISS_KEY,
+        "true"
+      );
+    } catch {
+      // Remain dismissed while the component is mounted.
+    }
+  }
+
+  // ====================================================
+  // RESET CONVERSATION
+  // ====================================================
+
+  function resetChat() {
+    requestId.current += 1;
+
+    inFlight.current = false;
+
+    nextMessageId.current = 2;
+
+    followsConversation.current = true;
+
+    savedScrollPosition.current = 0;
+
+    pendingScroll.current = {
+      type: "top",
+    };
+
+    setMessages([initialMessage]);
+    setInput("");
+    setLoading(false);
+    setUnread(false);
+    setTopic("general");
+  }
+
+  // ====================================================
+  // RETURN TO LATEST RESPONSE
+  // ====================================================
+
+  function goToLatest() {
+    const container = scrollRef.current;
+
+    if (!container) return;
+
+    const latest = messages
+      .slice()
+      .reverse()
+      .find(
+        (message) => message.role === "bot"
+      );
+
+    if (!latest) {
+      container.scrollTop =
+        container.scrollHeight;
+
+      setUnread(false);
+      return;
+    }
+
+    const element = container.querySelector(
+      `[data-message-id="${latest.id}"]`
+    );
+
+    if (element) {
+      container.scrollTop = Math.max(
+        0,
+        element.getBoundingClientRect().top -
+          container.getBoundingClientRect().top +
+          container.scrollTop -
+          12
+      );
+    }
+
+    setUnread(false);
+  }
+
+  // ====================================================
+  // SEND MESSAGE
+  // ====================================================
+
+  async function sendMessage(
+    suppliedMessage?: string
+  ) {
+    const text = (
+      suppliedMessage ?? input
+    ).trim();
+
+    if (!text || inFlight.current) {
+      return;
+    }
+
+    inFlight.current = true;
+
+    const currentRequest =
+      ++requestId.current;
+
+    const userMessage: Message = {
+      id: nextMessageId.current++,
+      role: "user",
+      text,
+    };
+
+    followsConversation.current = true;
+
+    pendingScroll.current = {
+      type: "bottom",
+    };
 
     setMessages((previous) => [
-
       ...previous,
-
-      {
-        id: messageIdRef.current++,
-        role: "user",
-        text: value,
-      },
-
+      userMessage,
     ]);
 
     setInput("");
-
-    setIsTyping(true);
+    setUnread(false);
+    setLoading(true);
 
     try {
-
       const reply = await getBotResponse(
-        value,
-        topicRef.current
+        text,
+        topic
       );
 
+      // Ignore responses from a cleared or dismissed chat.
+
       if (
-        requestId !== requestIdRef.current
+        currentRequest !== requestId.current
       ) {
         return;
       }
 
-      topicRef.current =
-        reply.topic || "general";
+      const assistantMessage: Message = {
+        id: nextMessageId.current++,
+        role: "bot",
+        text: reply.text,
+        links: reply.links,
+      };
+
+      if (followsConversation.current) {
+        // Position the beginning of the new answer
+        // inside the visible message area.
+
+        pendingScroll.current = {
+          type: "message",
+          id: assistantMessage.id,
+        };
+
+        setUnread(false);
+      } else {
+        // A visitor reading earlier messages
+        // should not be interrupted.
+
+        setUnread(true);
+      }
 
       setMessages((previous) => [
-
         ...previous,
-
-        {
-          id: messageIdRef.current++,
-          role: "bot",
-          ...reply,
-        },
-
+        assistantMessage,
       ]);
 
+      setTopic(reply.topic || "general");
     } catch {
-
       if (
-        requestId !== requestIdRef.current
+        currentRequest !== requestId.current
       ) {
         return;
       }
 
-      setMessages((previous) => [
+      const failureMessage: Message = {
+        id: nextMessageId.current++,
+        role: "bot",
+        text:
+          "Sorry, I couldn't retrieve that information. " +
+          "Please try again or contact the BDI team.",
+        links: [
+          {
+            label: "Contact our team",
+            href: "/contact",
+          },
+          {
+            label: "WhatsApp support",
+            href: BDI_WHATSAPP,
+            external: true,
+          },
+        ],
+      };
 
-        ...previous,
-
-        {
-          id: messageIdRef.current++,
-
-          role: "bot",
-
-          text:
-            "Something went wrong while retrieving that information. Please try again or contact our team directly.",
-
-          links: [
-            {
-              label: "Contact BDI",
-              href: BDI_WHATSAPP,
-            },
-          ],
-        },
-
-      ]);
-
-    } finally {
-
-      if (
-        requestId === requestIdRef.current
-      ) {
-
-        busyRef.current = false;
-
-        setIsTyping(false);
-
+      if (followsConversation.current) {
+        pendingScroll.current = {
+          type: "message",
+          id: failureMessage.id,
+        };
+      } else {
+        setUnread(true);
       }
 
+      setMessages((previous) => [
+        ...previous,
+        failureMessage,
+      ]);
+    } finally {
+      if (
+        currentRequest === requestId.current
+      ) {
+        inFlight.current = false;
+        setLoading(false);
+      }
+    }
+  }
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    void sendMessage();
+  }
+
+  // ====================================================
+  // ESCAPE KEY — MINIMISE CHAT
+  // ====================================================
+
+  useEffect(() => {
+    if (!open) return;
+
+    function handleKeyDown(
+      event: KeyboardEvent
+    ) {
+      if (event.key === "Escape") {
+        if (scrollRef.current) {
+          savedScrollPosition.current =
+            scrollRef.current.scrollTop;
+        }
+
+        inputRef.current?.blur();
+        setOpen(false);
+      }
     }
 
-  }
+    window.addEventListener(
+      "keydown",
+      handleKeyDown
+    );
 
-  // ========================================
-  // RESET CHAT
-  // ========================================
+    return () => {
+      window.removeEventListener(
+        "keydown",
+        handleKeyDown
+      );
+    };
+  }, [open]);
 
-  function resetChat() {
+  // ====================================================
+  // DO NOT SHOW CHATBOT IN ADMIN
+  // ====================================================
 
-    requestIdRef.current += 1;
-
-    busyRef.current = false;
-
-    topicRef.current = "general";
-
-    setMessages([welcomeMessage]);
-
-    setInput("");
-
-    setIsTyping(false);
-
-  }
-
-  function handleSubmit(
-    event: FormEvent<HTMLFormElement>
+  if (
+    pathname === "/admin" ||
+    pathname?.startsWith("/admin/")
   ) {
-
-    event.preventDefault();
-
-    void handleSend(input);
-
+    return null;
   }
+
+  if (dismissed === null || dismissed) {
+    return null;
+  }
+
+  // ====================================================
+  // RESPONSIVE CHAT DIMENSIONS
+  // ====================================================
+
+  const panelHeight = viewport
+    ? viewport.mobile
+      ? Math.min(
+          560,
+          Math.floor(viewport.height * 0.7)
+        )
+      : Math.min(
+          560,
+          Math.floor(viewport.height - 32)
+        )
+    : 500;
+
+  const panelBottom = viewport?.mobile
+    ? (viewport.bottom || 0) + 12
+    : 24;
+
+  const showQuickQuestions =
+    messages.length === 1 && !loading;
+
+  // ====================================================
+  // RENDER
+  // ====================================================
 
   return (
-
     <>
 
-      {/* FLOATING CHAT BUTTON */}
+      {/* ==============================================
+          FLOATING CHAT LAUNCHER
+      ============================================== */}
 
-      <button
-        type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        aria-label={
-          isOpen
-            ? "Close BDI Assistant"
-            : "Open BDI Assistant"
-        }
-        aria-expanded={isOpen}
-        aria-controls={
-          isOpen
-            ? "bdi-chat-assistant"
-            : undefined
-        }
-        className={`
-          fixed bottom-5 right-4 z-[9999]
-          flex h-14 w-14 items-center
-          justify-center rounded-full
-          text-white shadow-xl
-          transition-all
-          hover:scale-105
-          sm:bottom-6 sm:right-6
-          sm:h-16 sm:w-16
-
-          ${
-            isOpen
-              ? "bg-primary-dark"
-              : "bg-primary hover:bg-primary-dark"
-          }
-        `}
-      >
-
-        {isOpen ? (
-
-          <X className="h-6 w-6" />
-
-        ) : (
-
-          <>
-
-            <MessageCircle
-              className="h-7 w-7"
-              strokeWidth={1.7}
-            />
-
-            <span className="absolute right-2.5 top-2.5 h-2.5 w-2.5 rounded-full bg-accent" />
-
-          </>
-
-        )}
-
-      </button>
-
-      {/* CHAT WINDOW */}
-
-      {isOpen && (
-
-        <section
-          id="bdi-chat-assistant"
-          role="region"
-          aria-label="BDI Website Assistant"
+      {!open && (
+        <div
           className="
-            fixed bottom-22 right-3
-            z-[9999] flex
-            w-[calc(100vw-1.5rem)]
-            max-w-[390px]
-            flex-col overflow-hidden
-            rounded-xl border border-gray-200
-            bg-[#F7F5EF] shadow-2xl
-            sm:bottom-26 sm:right-6
+            fixed right-4 z-50
+            sm:right-6
           "
           style={{
-            height:
-              "min(560px, calc(100dvh - 115px))",
+            bottom:
+              "calc(18px + env(safe-area-inset-bottom, 0px))",
           }}
         >
 
-          {/* HEADER */}
+          {/* Dismiss the complete chatbot */}
 
-          <header className="flex shrink-0 items-center gap-3 bg-primary-dark px-4 py-4 text-white">
+          <button
+            type="button"
+            onClick={dismissChat}
+            title="Hide assistant for this session"
+            aria-label="Dismiss BDI assistant"
+            className="
+              absolute -right-1 -top-4 z-10
+              flex h-7 w-7 items-center
+              justify-center rounded-full
+              border border-gray-200
+              bg-white text-gray-600
+              shadow-sm transition-colors
+              hover:bg-red-50 hover:text-red-700
+              focus-visible:outline-2
+              focus-visible:outline-[#0F4C3A]
+            "
+          >
+            <X size={14} />
+          </button>
 
-            <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full bg-white/10">
+          {/* Open chatbot */}
 
-              <Image
-                src="https://res.cloudinary.com/drnrbfltr/image/upload/v1781946164/file_00000000917071f492d4f57a5487aa02_btpy4b.png"
-                alt="BDI"
-                fill
-                unoptimized
-                sizes="36px"
-                className="object-cover"
-              />
+          <button
+            ref={launcherRef}
+            type="button"
+            onClick={openChat}
+            aria-label="Open BDI virtual assistant"
+            aria-expanded={false}
+            className="
+              relative flex h-13 w-13
+              items-center justify-center
+              rounded-full bg-[#0F4C3A]
+              text-white shadow-lg
+              transition-colors
+              hover:bg-[#092e22]
+              sm:h-16 sm:w-16
+            "
+          >
+            <MessageCircle
+              className="h-6 w-6 sm:h-7 sm:w-7"
+              strokeWidth={1.8}
+            />
 
-            </div>
+            <span
+              className="
+                absolute right-2 top-2
+                h-2.5 w-2.5 rounded-full
+                bg-[#D4AF37]
+                ring-2 ring-[#0F4C3A]
+              "
+              aria-hidden="true"
+            />
+          </button>
 
-            <div className="min-w-0 flex-1">
+        </div>
+      )}
 
-              <h2 className="text-sm font-semibold">
+      {/* ==============================================
+          CHAT WINDOW
+      ============================================== */}
 
-                BDI Assistant
+      {open && (
+        <section
+          aria-label="BDI virtual assistant"
+          role="region"
+          className="
+            fixed z-50
+            flex min-h-0 flex-col
+            overflow-hidden
+            rounded-xl
+            border border-[#0F4C3A]/20
+            bg-[#f7f5ef]
+            shadow-2xl
+          "
+          style={{
+            width: "min(420px, 92vw)",
+            height: `${panelHeight}px`,
+            right:
+              "max(12px, env(safe-area-inset-right, 0px))",
+            bottom:
+              `calc(${panelBottom}px + env(safe-area-inset-bottom, 0px))`,
+          }}
+        >
 
-              </h2>
+          {/* ==========================================
+              CHAT HEADER
+          ========================================== */}
 
-              <p className="mt-1 text-[11px] text-white/65">
-
-                Automated website assistant
-
-              </p>
-
-            </div>
-
-            <button
-              type="button"
-              onClick={resetChat}
-              title="Start a new conversation"
-              aria-label="Reset conversation"
-              className="flex h-8 w-8 items-center justify-center rounded hover:bg-white/10"
-            >
-
-              <RotateCcw className="h-4 w-4" />
-
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsOpen(false)}
-              aria-label="Close assistant"
-              className="flex h-8 w-8 items-center justify-center rounded hover:bg-white/10"
-            >
-
-              <X className="h-5 w-5" />
-
-            </button>
-
-          </header>
-
-          {/* CHAT MESSAGES */}
-
-          <div
-            role="log"
-            aria-live="polite"
-            className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-3 py-4 sm:px-4"
+          <header
+            className="
+              flex shrink-0 items-center
+              justify-between gap-2
+              bg-[#092e22]
+              px-3 py-3 text-white
+              sm:px-4
+            "
           >
 
-            {messages.map((message) => (
-
+            <div
+              className="
+                flex min-w-0 items-center gap-2.5
+              "
+            >
               <div
-                key={message.id}
-                className={`flex items-start gap-2 ${
-                  message.role === "user"
-                    ? "justify-end"
-                    : "justify-start"
-                }`}
+                className="
+                  flex h-9 w-9 shrink-0
+                  items-center justify-center
+                  rounded-full
+                  border border-white/15
+                  bg-white/10
+                "
               >
+                <MessageCircle
+                  size={18}
+                  className="text-[#F3E5AB]"
+                />
+              </div>
 
-                {message.role === "bot" && (
+              <div className="min-w-0">
+                <h2
+                  className="
+                    truncate text-sm font-semibold
+                  "
+                >
+                  BDI Assistant
+                </h2>
 
-                  <div className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-white">
+                <p
+                  className="
+                    truncate text-[11px]
+                    text-white/60
+                  "
+                >
+                  Virtual information assistant
+                </p>
+              </div>
+            </div>
 
-                    <Sparkles className="h-3.5 w-3.5" />
+            {/* Chat controls */}
 
-                  </div>
+            <div
+              className="
+                flex shrink-0 items-center gap-0.5
+              "
+            >
 
-                )}
+              <button
+                type="button"
+                onClick={resetChat}
+                title="Start a new conversation"
+                aria-label="Reset conversation"
+                className="
+                  flex h-8 w-8 items-center
+                  justify-center rounded-md
+                  text-white/80
+                  transition-colors
+                  hover:bg-white/15 hover:text-white
+                "
+              >
+                <RotateCcw size={15} />
+              </button>
 
+              <button
+                type="button"
+                onClick={minimiseChat}
+                title="Minimise chat"
+                aria-label="Minimise chat"
+                className="
+                  flex h-8 w-8 items-center
+                  justify-center rounded-md
+                  text-white/80
+                  transition-colors
+                  hover:bg-white/15 hover:text-white
+                "
+              >
+                <Minus size={18} />
+              </button>
+
+              <button
+                type="button"
+                onClick={dismissChat}
+                title="Dismiss assistant for this session"
+                aria-label="Dismiss assistant"
+                className="
+                  flex h-8 w-8 items-center
+                  justify-center rounded-md
+                  text-white/80
+                  transition-colors
+                  hover:bg-red-700 hover:text-white
+                "
+              >
+                <X size={18} />
+              </button>
+
+            </div>
+          </header>
+
+          {/* ==========================================
+              MESSAGE SCROLL AREA
+          ========================================== */}
+
+          <div
+            ref={scrollRef}
+            onScroll={handleMessageScroll}
+            role="log"
+            aria-label="Chat conversation"
+            aria-live="polite"
+            aria-relevant="additions"
+            className="
+              relative flex-1 min-h-0
+              overflow-y-auto
+              overflow-x-hidden
+              overscroll-contain
+              px-3 py-4
+              sm:px-4
+            "
+            style={{
+              scrollbarWidth: "thin",
+              scrollbarColor:
+                "#c5cec3 transparent",
+              WebkitOverflowScrolling: "touch",
+            }}
+          >
+
+            <div className="space-y-4">
+
+              {messages.map((message) => (
                 <div
+                  key={message.id}
+                  data-message-id={message.id}
                   className={`
-                    max-w-[85%] break-words
-                    rounded-xl px-3 py-3
-                    text-sm leading-relaxed
-
+                    flex items-start gap-2
                     ${
                       message.role === "user"
-
-                        ? "rounded-br-none bg-primary text-white"
-
-                        : "rounded-bl-none border border-gray-200 bg-white text-gray-700"
+                        ? "justify-end"
+                        : "justify-start"
                     }
                   `}
                 >
 
-                  <p className="whitespace-pre-line">
+                  {/* Assistant avatar */}
 
-                    {message.text}
-
-                  </p>
-
-                  {message.links &&
-                    message.links.length > 0 && (
-
-                    <ChatMessageLinks
-                      links={message.links}
-                      onNavigate={() =>
-                        setIsOpen(false)
-                      }
-                    />
-
+                  {message.role === "bot" && (
+                    <div
+                      className="
+                        mt-0.5 flex h-7 w-7
+                        shrink-0 items-center
+                        justify-center rounded-full
+                        bg-[#0F4C3A] text-white
+                      "
+                    >
+                      <MessageCircle size={13} />
+                    </div>
                   )}
 
-                </div>
+                  {/* Individual message */}
 
-              </div>
-
-            ))}
-
-            {/* QUICK QUESTION MENU */}
-
-            {messages.length === 1 && (
-
-              <div className="grid grid-cols-2 gap-2 pl-1">
-
-                {quickQuestions.map((item) => {
-                  const Icon = item.icon;
-
-                  return (
-
-                    <button
-                      key={item.label}
-                      type="button"
-                      onClick={() =>
-                        void handleSend(item.question)
+                  <div
+                    className={`
+                      min-w-0
+                      max-w-[88%]
+                      rounded-lg px-3 py-3
+                      text-sm leading-relaxed
+                      ${
+                        message.role === "user"
+                          ? "rounded-tr-sm bg-[#0F4C3A] text-white"
+                          : "rounded-tl-sm border border-gray-200 bg-[#fffdf8] text-[#26382e]"
                       }
-                      className="flex items-center gap-2 border border-gray-200 bg-[#fdfbf6] p-3 text-left text-xs font-medium text-primary transition-colors hover:border-primary hover:bg-[#eaf0e8]"
+                    `}
+                  >
+
+                    <p
+                      className="
+                        whitespace-pre-wrap
+                        break-words
+                        [overflow-wrap:anywhere]
+                      "
                     >
+                      {message.text}
+                    </p>
 
-                      <Icon className="h-4 w-4 shrink-0" />
+                    {/* Response links */}
 
-                      {item.label}
+                    {message.links &&
+                      message.links.length > 0 && (
+                        <div
+                          className="
+                            mt-3 space-y-1.5
+                          "
+                        >
+                          {message.links.map(
+                            (link, index) => (
+                              <MessageLink
+                                key={`${link.href}-${index}`}
+                                link={link}
+                              />
+                            )
+                          )}
+                        </div>
+                      )}
 
-                    </button>
-
-                  );
-
-                })}
-
-              </div>
-
-            )}
-
-            {/* ACTUAL LOADING STATE */}
-
-            {isTyping && (
-
-              <div className="flex items-start gap-2">
-
-                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-white">
-
-                  <Sparkles className="h-3.5 w-3.5" />
-
+                  </div>
                 </div>
+              ))}
 
-                <div className="flex items-center gap-1.5 border border-gray-200 bg-white px-4 py-3">
+              {/* ======================================
+                  QUICK QUESTIONS
+              ====================================== */}
 
-                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary/40" />
+              {showQuickQuestions && (
+                <div
+                  className="
+                    ml-9 grid grid-cols-2
+                    gap-1.5
+                  "
+                >
+                  {quickQuestions.map((item) => {
+                    const Icon = item.icon;
 
-                  <span
-                    className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary/40"
-                    style={{
-                      animationDelay: "150ms",
-                    }}
-                  />
+                    return (
+                      <button
+                        key={item.label}
+                        type="button"
+                        onClick={() =>
+                          void sendMessage(
+                            item.question
+                          )
+                        }
+                        className="
+                          flex min-w-0
+                          items-center gap-2
+                          rounded-md
+                          border border-[#0F4C3A]/20
+                          bg-white px-2.5 py-3
+                          text-left text-xs
+                          font-medium text-[#0F4C3A]
+                          transition-colors
+                          hover:border-[#0F4C3A]
+                          hover:bg-[#eaf1eb]
+                        "
+                      >
+                        <Icon
+                          size={14}
+                          className="shrink-0"
+                        />
 
-                  <span
-                    className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary/40"
-                    style={{
-                      animationDelay: "300ms",
-                    }}
-                  />
+                        <span className="break-words">
+                          {item.label}
+                        </span>
 
-                  <span className="sr-only">
-                    Retrieving information
-                  </span>
-
+                      </button>
+                    );
+                  })}
                 </div>
+              )}
 
-              </div>
+              {/* ======================================
+                  LOADING / TYPING INDICATOR
+              ====================================== */}
 
-            )}
+              {loading && (
+                <div
+                  role="status"
+                  className="
+                    flex items-start gap-2
+                  "
+                >
+                  <div
+                    className="
+                      flex h-7 w-7 shrink-0
+                      items-center justify-center
+                      rounded-full
+                      bg-[#0F4C3A] text-white
+                    "
+                  >
+                    <MessageCircle size={13} />
+                  </div>
 
-            <div ref={messagesEndRef} />
+                  <div
+                    className="
+                      rounded-lg rounded-tl-sm
+                      border border-gray-200
+                      bg-white px-3 py-3
+                    "
+                  >
+                    <div
+                      className="
+                        flex items-center gap-1
+                      "
+                      aria-hidden="true"
+                    >
+                      {[0, 1, 2].map((dot) => (
+                        <span
+                          key={dot}
+                          className="
+                            h-1.5 w-1.5
+                            rounded-full
+                            bg-[#0F4C3A]/60
+                            motion-safe:animate-bounce
+                          "
+                          style={{
+                            animationDelay:
+                              `${dot * 150}ms`,
+                          }}
+                        />
+                      ))}
 
+                      <span
+                        className="
+                          ml-2 text-[11px]
+                          text-gray-500
+                        "
+                      >
+                        Finding information...
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+            </div>
           </div>
 
-          {/* CONTACT SHORTCUTS */}
+          {/* ==========================================
+              NEW RESPONSE NOTIFICATION
+          ========================================== */}
 
-          <div className="flex shrink-0 items-center justify-between gap-2 border-t border-gray-200 bg-[#eaf0e8] px-3 py-2.5">
-
-            <a
-              href={BDI_WHATSAPP}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-primary hover:underline"
+          {unread && (
+            <div
+              className="
+                flex shrink-0 justify-center
+                border-t border-gray-200
+                bg-[#f7f5ef] px-3 py-2
+              "
             >
+              <button
+                type="button"
+                onClick={goToLatest}
+                className="
+                  inline-flex items-center gap-2
+                  rounded-full bg-[#0F4C3A]
+                  px-4 py-1.5 text-[11px]
+                  font-semibold text-white
+                "
+              >
+                New response
+                <ArrowDown size={13} />
+              </button>
+            </div>
+          )}
 
-              <MessageCircle className="h-3.5 w-3.5" />
+          {/* ==========================================
+              MESSAGE COMPOSER
+          ========================================== */}
 
-              Contact BDI
-
-            </a>
-
-            <a
-              href={BDI_WHATSAPP_CHANNEL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-primary hover:underline"
-            >
-
-              <Radio className="h-3.5 w-3.5" />
-
-              WhatsApp channel
-
-            </a>
-
-          </div>
-
-          {/* MESSAGE INPUT */}
-
-          <div className="shrink-0 border-t border-gray-200 bg-white p-3">
+          <div
+            className="
+              shrink-0
+              border-t border-gray-200
+              bg-[#fffdf8]
+              px-3 pt-3 pb-2
+            "
+          >
 
             <form
               onSubmit={handleSubmit}
-              className="flex items-center gap-2"
+              className="
+                flex items-center gap-2
+              "
             >
-
               <input
                 ref={inputRef}
                 type="text"
                 value={input}
-                maxLength={500}
+                maxLength={1000}
                 onChange={(event) =>
                   setInput(event.target.value)
                 }
-                placeholder="Ask me a question..."
-                aria-label="Message BDI Assistant"
+                placeholder="Ask BDI a question..."
+                aria-label="Your message"
                 autoComplete="off"
                 className="
                   min-w-0 flex-1
-                  rounded-lg border
-                  border-gray-200
-                  bg-[#f7f5ef] px-3 py-3
-                  text-base focus:border-primary
+                  rounded-md
+                  border border-gray-200
+                  bg-[#f7f5ef]
+                  px-3 py-2.5
+                  text-base text-gray-900
+                  placeholder:text-gray-400
+                  focus:border-[#0F4C3A]
                   focus:outline-none
                   sm:text-sm
                 "
@@ -1909,32 +2197,77 @@ export default function AiChatBox() {
               <button
                 type="submit"
                 disabled={
-                  !input.trim() || isTyping
+                  loading || !input.trim()
                 }
                 aria-label="Send message"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary text-white transition-colors hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-40"
+                className="
+                  flex h-11 w-11
+                  shrink-0 items-center
+                  justify-center rounded-md
+                  bg-[#0F4C3A] text-white
+                  transition-colors
+                  hover:bg-[#092e22]
+                  disabled:cursor-not-allowed
+                  disabled:opacity-40
+                "
               >
-
-                <Send className="h-4 w-4" />
-
+                <Send size={17} />
               </button>
-
             </form>
 
-            <p className="mt-2 text-center text-[10px] leading-relaxed text-gray-500">
+            {/* Direct contact and channel */}
 
-              Automated assistance. Do not share passwords
-              or private access codes.
+            <div
+              className="
+                mt-2 flex flex-wrap items-center
+                justify-between gap-x-3 gap-y-1
+                text-[10px]
+              "
+            >
+              <a
+                href={BDI_WHATSAPP}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="
+                  inline-flex items-center gap-1
+                  font-medium text-[#0F4C3A]
+                  hover:underline
+                "
+              >
+                <Headphones size={11} />
+                Contact support
+              </a>
 
-            </p>
+              <a
+                href={BDI_WHATSAPP_CHANNEL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="
+                  inline-flex items-center gap-1
+                  font-medium text-[#0F4C3A]
+                  hover:underline
+                "
+              >
+                <Radio size={11} />
+                WhatsApp channel
+              </a>
+
+              <a
+                href={`mailto:${BDI_EMAIL}`}
+                className="
+                  text-gray-500 hover:underline
+                "
+              >
+                Email
+              </a>
+
+            </div>
 
           </div>
 
         </section>
-
       )}
 
     </>
-
   );
 }
