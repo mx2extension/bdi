@@ -87,8 +87,10 @@ export interface PlacementConfiguration {
   name: string;
   description: string;
   format: AdFormat;
+
   width: number;
   height: number;
+
   desktopOnly: boolean;
   adsenseSlotId?: string;
 }
@@ -96,14 +98,16 @@ export interface PlacementConfiguration {
 export interface ResolvedAdvertisement {
   placement: AdPlacement;
   format: AdFormat;
+
   enabled: boolean;
   desktopOnly: boolean;
+
   slotId?: string;
 
-  // Retained for compatibility with earlier pages.
+  // Compatibility with previous pages.
   directAd: DirectAdvertisement | null;
 
-  // All eligible campaigns for this placement.
+  // All eligible campaigns for the placement.
   directAds: DirectAdvertisement[];
 }
 
@@ -117,120 +121,206 @@ export const AD_PLACEMENTS: Record<
 > = {
   home_leaderboard: {
     name: "Homepage Leaderboard",
+
     description:
       "Premium horizontal advertisement between homepage sections.",
+
     format: "leaderboard",
+
     width: 970,
     height: 90,
+
     desktopOnly: false,
+
     adsenseSlotId:
       process.env.NEXT_PUBLIC_ADSENSE_HOME_LEADERBOARD,
   },
 
   home_in_content: {
     name: "Homepage In-content",
+
     description:
       "Advertisement between major homepage content sections.",
+
     format: "responsive",
+
     width: 970,
     height: 250,
+
     desktopOnly: false,
+
     adsenseSlotId:
       process.env.NEXT_PUBLIC_ADSENSE_HOME_CONTENT,
   },
 
   news_leaderboard: {
     name: "News Leaderboard",
+
     description:
       "Horizontal advertisement on the news directory.",
+
     format: "leaderboard",
+
     width: 970,
     height: 90,
+
     desktopOnly: false,
+
     adsenseSlotId:
       process.env.NEXT_PUBLIC_ADSENSE_NEWS_LEADERBOARD,
   },
 
   news_sidebar: {
     name: "News Sidebar",
+
     description:
       "Advertisement alongside news listings.",
+
     format: "rectangle",
+
     width: 336,
     height: 280,
+
     desktopOnly: true,
+
     adsenseSlotId:
       process.env.NEXT_PUBLIC_ADSENSE_NEWS_SIDEBAR,
   },
 
   article_in_content: {
     name: "In-article Advertisement",
+
     description:
       "Advertisement within long-form editorial content.",
+
     format: "in_article",
+
     width: 728,
     height: 180,
+
     desktopOnly: false,
+
     adsenseSlotId:
       process.env.NEXT_PUBLIC_ADSENSE_ARTICLE_CONTENT,
   },
 
   article_sidebar: {
     name: "Article Sidebar",
+
     description:
       "Vertical advertisement alongside individual articles.",
+
     format: "vertical",
+
     width: 300,
     height: 600,
+
     desktopOnly: true,
+
     adsenseSlotId:
       process.env.NEXT_PUBLIC_ADSENSE_ARTICLE_SIDEBAR,
   },
 
   research_sidebar: {
     name: "Research Sidebar",
+
     description:
       "Advertisement alongside research and publications.",
+
     format: "rectangle",
+
     width: 336,
     height: 280,
+
     desktopOnly: true,
+
     adsenseSlotId:
       process.env.NEXT_PUBLIC_ADSENSE_RESEARCH_SIDEBAR,
   },
 
   opportunities_leaderboard: {
     name: "Opportunities Leaderboard",
+
     description:
       "Advertisement on jobs, grants and opportunities pages.",
+
     format: "leaderboard",
+
     width: 970,
     height: 90,
+
     desktopOnly: false,
+
     adsenseSlotId:
       process.env.NEXT_PUBLIC_ADSENSE_OPPORTUNITIES,
   },
 
   business_sidebar: {
     name: "Business Directory Sidebar",
+
     description:
       "Commercial advertisement alongside business listings.",
+
     format: "rectangle",
+
     width: 336,
     height: 280,
+
     desktopOnly: true,
+
     adsenseSlotId:
       process.env.NEXT_PUBLIC_ADSENSE_BUSINESS_SIDEBAR,
   },
 
-  footer_banner: {
-    name: "Pre-footer Banner",
+  // ===================================================
+  // EVENTS ADVERTISING
+  // ===================================================
+
+  events_leaderboard: {
+    name: "Events Leaderboard",
+
     description:
-      "Optional advertisement immediately above the footer.",
+      "Horizontal advertising on the events calendar, date listings and individual event pages.",
+
     format: "leaderboard",
+
     width: 970,
     height: 90,
+
     desktopOnly: false,
+  },
+
+  events_sidebar: {
+    name: "Events Sidebar",
+
+    description:
+      "Advertisement displayed alongside the events calendar and individual event information.",
+
+    format: "rectangle",
+
+    width: 336,
+    height: 280,
+
+    desktopOnly: true,
+  },
+
+  // ===================================================
+  // FOOTER ADVERTISING
+  // ===================================================
+
+  footer_banner: {
+    name: "Pre-footer Banner",
+
+    description:
+      "Optional advertisement immediately above the footer.",
+
+    format: "leaderboard",
+
+    width: 970,
+    height: 90,
+
+    desktopOnly: false,
+
     adsenseSlotId:
       process.env.NEXT_PUBLIC_ADSENSE_FOOTER,
   },
@@ -360,12 +450,12 @@ export function isCampaignEligible(
     return false;
   }
 
-  const currentTime = now.getTime();
+  const currentTime =
+    now.getTime();
 
   if (campaign.starts_at) {
-    const startTime = new Date(
-      campaign.starts_at
-    ).getTime();
+    const startTime =
+      new Date(campaign.starts_at).getTime();
 
     if (
       !Number.isFinite(startTime) ||
@@ -376,9 +466,8 @@ export function isCampaignEligible(
   }
 
   if (campaign.ends_at) {
-    const endTime = new Date(
-      campaign.ends_at
-    ).getTime();
+    const endTime =
+      new Date(campaign.ends_at).getTime();
 
     if (
       !Number.isFinite(endTime) ||
@@ -397,15 +486,20 @@ export function isCampaignEligible(
 
 interface PublicAdvertisement {
   id: string;
+
   title: string;
   advertiser_name: string | null;
+
   image_url: string;
   destination_url: string;
   alt_text: string | null;
+
   placement: AdPlacement;
   format: AdFormat;
+
   status: CampaignStatus;
   is_active: boolean;
+
   starts_at: string | null;
   ends_at: string | null;
 }
@@ -432,30 +526,31 @@ const PUBLIC_AD_FIELDS = `
 export async function getDirectAdvertisements(
   placement: AdPlacement
 ): Promise<DirectAdvertisement[]> {
-
-  const supabase = getSupabaseClient();
+  const supabase =
+    getSupabaseClient();
 
   if (!supabase) {
     return [];
   }
 
-  // Always fetch current campaigns when a visitor
-  // requests the website.
+  // Fetch current campaigns for the visitor's request.
 
   await connection();
 
   const advertisements: DirectAdvertisement[] = [];
 
   try {
-    const currentDate = new Date();
-    const now = currentDate.toISOString();
+    const currentDate =
+      new Date();
+
+    const now =
+      currentDate.toISOString();
 
     const batchSize = 100;
 
     let offset = 0;
 
     while (true) {
-
       const { data, error } = await supabase
         .from("advertising_campaigns")
         .select(PUBLIC_AD_FIELDS)
@@ -503,7 +598,6 @@ export async function getDirectAdvertisements(
         (data || []) as PublicAdvertisement[];
 
       for (const record of records) {
-
         if (
           !isCampaignEligible(
             record,
@@ -551,7 +645,6 @@ export async function getDirectAdvertisements(
 
       offset += batchSize;
     }
-
   } catch (error) {
     console.error(
       "BDI advertising service error:",
@@ -559,8 +652,7 @@ export async function getDirectAdvertisements(
     );
   }
 
-  // Prevent duplicate campaigns if records change
-  // while paginated results are being loaded.
+  // Remove duplicate campaigns.
 
   return Array.from(
     new Map(
@@ -579,7 +671,6 @@ export async function getDirectAdvertisements(
 export async function getDirectAdvertisement(
   placement: AdPlacement
 ): Promise<DirectAdvertisement | null> {
-
   const advertisements =
     await getDirectAdvertisements(placement);
 
@@ -593,13 +684,11 @@ export async function getDirectAdvertisement(
 function rotateStartingPosition(
   advertisements: DirectAdvertisement[]
 ): DirectAdvertisement[] {
-
   if (advertisements.length <= 1) {
     return advertisements;
   }
 
-  // Begin at a different campaign on fresh requests,
-  // so one advertiser is not always shown first.
+  // Start from different campaigns on fresh requests.
 
   const startingIndex = Math.floor(
     Math.random() * advertisements.length
@@ -618,7 +707,6 @@ function rotateStartingPosition(
 export async function resolveAdvertisement(
   placement: AdPlacement
 ): Promise<ResolvedAdvertisement> {
-
   const configuration =
     AD_PLACEMENTS[placement];
 
@@ -642,8 +730,7 @@ export async function resolveAdvertisement(
   return {
     placement,
 
-    // Shared carousels retain a consistent placement
-    // format, regardless of individual creative sizes.
+    // Maintain consistent carousel dimensions.
 
     format:
       directAds.length > 1
@@ -687,17 +774,19 @@ export async function resolveAdvertisements(
   ];
 
   const results = await Promise.all(
-    uniquePlacements.map(async (placement) => {
+    uniquePlacements.map(
+      async (placement) => {
+        const advertisement =
+          await resolveAdvertisement(
+            placement
+          );
 
-      const advertisement =
-        await resolveAdvertisement(placement);
-
-      return [
-        placement,
-        advertisement,
-      ] as const;
-
-    })
+        return [
+          placement,
+          advertisement,
+        ] as const;
+      }
+    )
   );
 
   return Object.fromEntries(results);
@@ -711,7 +800,6 @@ export function calculateClickThroughRate(
   impressions: number,
   clicks: number
 ): number {
-
   if (
     !Number.isFinite(impressions) ||
     !Number.isFinite(clicks) ||

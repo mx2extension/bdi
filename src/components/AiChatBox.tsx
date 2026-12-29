@@ -1,1047 +1,1714 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import {
+  useState,
+  useEffect,
+  useRef,
+  type FormEvent,
+} from "react";
+
 import Image from "next/image";
 import Link from "next/link";
 
 import {
-  X,
-  Minus,
   MessageCircle,
-  Sparkles,
+  X,
   Send,
+  RotateCcw,
+  ArrowUpRight,
+  CalendarDays,
+  Briefcase,
+  TrendingUp,
+  Megaphone,
+  Newspaper,
+  Plus,
+  Radio,
+  Sparkles,
 } from "lucide-react";
 
-// ======================================================
-// WEBSITE LINKS
-// ======================================================
+import { createClient } from "@/lib/supabase/client";
 
-const siteLinks: Record<string, string> = {
-  home: "/",
-  investments: "/investments",
-  investmentMap: "/investment-map",
-  projects: "/projects",
-  mostRecent: "/media/news",
-  firm: "/firm/history",
-  firmTeam: "/firm/team",
-  aboutBdi: "/about/bdi",
-  aboutBsg: "/about/bsg",
-  mediaGallery: "/media/gallery",
-  careers: "/careers",
-  postJob: "/careers/post-job",
-  manageJob: "/careers/manage-job",
-  innovation: "/innovation",
-  contact: "/contact",
-  faqs: "/faqs",
-  privacy: "/privacy-policy",
-  terms: "/terms-of-use",
-  impact: "/impact",
-};
+import {
+  BDI_ASSISTANT_KNOWLEDGE,
+  BDI_WHATSAPP,
+  BDI_WHATSAPP_CHANNEL,
+  type FAQ,
+} from "@/lib/bdi-faq";
 
-const DISMISS_KEY = "bdi_assistant_dismissed";
-
-// ======================================================
+// ==========================================
 // TYPES
-// ======================================================
+// ==========================================
 
-type ChatMessage = {
+interface ChatLink {
+  label: string;
+  href: string;
+  detail?: string;
+}
+
+type ChatTopic =
+  | "events"
+  | "jobs"
+  | "news"
+  | "investment"
+  | "general";
+
+interface ChatReply {
+  text: string;
+  links?: ChatLink[];
+  topic?: ChatTopic;
+}
+
+interface ChatMessage extends ChatReply {
   id: number;
   role: "user" | "bot";
-  text: string;
-  link?: {
-    href: string;
-    label: string;
-  };
+}
+
+// ==========================================
+// INITIAL MESSAGE AND QUICK QUESTIONS
+// ==========================================
+
+const welcomeMessage: ChatMessage = {
+  id: 0,
+  role: "bot",
+  topic: "general",
+
+  text:
+    "Welcome to BDI! I can help you discover upcoming events, current job opportunities, investment proposals, development news, advertising services and more. What would you like to explore?",
 };
 
-type KnowledgeItem = {
-  keywords: string[];
-  text: string;
-  vision?: string;
-  mission?: string;
-  link: string;
-};
-
-// ======================================================
-// WEBSITE KNOWLEDGE BASE
-// ======================================================
-
-const knowledgeBase: KnowledgeItem[] = [
+const quickQuestions = [
   {
-    keywords: [
-      "bdi",
-      "initiative",
-      "mandate",
-      "mission",
-      "vision",
-      "mx2",
-      "about bdi",
-      "who we are",
-      "what is bdi",
-      "future",
-      "prosperous",
-    ],
-    text:
-      "The Bauchi State Development Initiative (BDI) is a long-term development initiative focused on unlocking the economic, social, technological and human potential of Bauchi State. BDI seeks to position Bauchi as a globally recognised destination for investment, innovation, entrepreneurship, education and sustainable development.",
-    vision:
-      "To build a globally recognised Bauchi State that attracts investment, creates opportunities, empowers people and serves as a leading example of sustainable development in Africa.",
-    mission:
-      "To promote the long-term development of Bauchi State by connecting people, businesses, investors, innovators, public institutions, development partners and communities.",
-    link: "aboutBdi",
+    label: "Upcoming events",
+    question: "Show me upcoming events",
+    icon: CalendarDays,
   },
 
   {
-    keywords: [
-      "7-phase",
-      "framework",
-      "model",
-      "strategic",
-      "phases",
-      "development model",
-      "plan",
-      "approach",
-    ],
-    text:
-      "BDI operates on a strategically phased Development Model covering Land Mapping and Digital Structuring, Legal Alignment and Governance, Controlled Public Awareness, Early Mover Sector Activation, Infrastructure and Migration, Investor Adoption and a Continuous Development Flywheel.",
-    link: "aboutBdi",
+    label: "Latest jobs",
+    question: "Show me the latest jobs",
+    icon: Briefcase,
   },
 
   {
-    keywords: [
-      "land",
-      "zoning",
-      "mapping",
-      "survey",
-      "classified",
-      "parcel",
-    ],
-    text:
-      "The Strategic Land Zoning and Sector Mapping Platform is intended to support organised land classification, strategic planning and future-ready development across Bauchi State.",
-    link: "aboutBdi",
+    label: "Investment",
+    question: "Show investment opportunities",
+    icon: TrendingUp,
   },
 
   {
-    keywords: [
-      "building",
-      "sectors",
-      "focus",
-      "medical",
-      "healthcare",
-      "research",
-      "african medicine",
-      "security",
-      "technology",
-      "industries",
-      "factories",
-      "infrastructure",
-      "roads",
-      "tourism",
-      "hospitality",
-      "revenue",
-      "media",
-      "ngo",
-      "commerce",
-    ],
-    text:
-      "BDI's strategic development focus includes healthcare, research, security, technology, industrial development, infrastructure, tourism, revenue generation, communications, development partnerships and commerce.",
-    link: "investments",
+    label: "Advertise",
+    question: "How can I advertise my business?",
+    icon: Megaphone,
   },
 
   {
-    keywords: [
-      "government",
-      "government agency",
-      "goals",
-      "align",
-      "collaboration",
-      "alongside",
-    ],
-    text:
-      "BDI is an independent development initiative that seeks to complement the broader economic and social development aspirations of Bauchi State through collaboration with public institutions, businesses, communities and development organisations.",
-    link: "aboutBdi",
+    label: "Post a job",
+    question: "How can I post a job?",
+    icon: Plus,
   },
 
   {
-    keywords: [
-      "investment",
-      "invest",
-      "promotion",
-      "investors",
-      "agriculture",
-      "energy",
-      "tourism",
-      "healthcare",
-      "ict",
-      "mining",
-      "manufacturing",
-      "education",
-    ],
-    text:
-      "BDI promotes awareness of potential investment opportunities across agriculture, solid minerals, tourism, technology, energy, infrastructure, manufacturing, healthcare, education and commerce. Visitors can explore the website and contact BDI to discuss identified opportunities.",
-    link: "investments",
+    label: "Latest news",
+    question: "Show me the latest news",
+    icon: Newspaper,
   },
-
-  {
-    keywords: [
-      "investment map",
-      "proposal",
-      "proposals",
-      "research",
-      "download",
-      "pdf",
-      "framework document",
-      "investment document",
-    ],
-    text:
-      "The BDI Investment Map contains identified investment opportunities, research and proposed development frameworks. Publications are available for reading directly on the website. Visitors interested in additional information or supporting documents can contact BDI.",
-    link: "investmentMap",
-  },
-
-  {
-    keywords: [
-      "innovation",
-      "technology",
-      "findone",
-      "campus",
-      "findonecampus",
-      "digital",
-      "platform",
-      "scholarships",
-      "talent",
-    ],
-    text:
-      "BDI recognises technology as an important component of modern development. FindOneCampus supports digital economic participation by connecting individuals, service providers, businesses and customers with opportunities.",
-    link: "innovation",
-  },
-
-  {
-    keywords: [
-      "commerce",
-      "entrepreneurship",
-      "marketplace",
-      "buy",
-      "sell",
-      "digital economy",
-      "small business",
-    ],
-    text:
-      "BDI supports entrepreneurship and local commerce by encouraging digital participation, market access, enterprise development and collaboration between businesses and communities.",
-    link: "aboutBdi",
-  },
-
-  {
-    keywords: [
-      "social",
-      "impact",
-      "community",
-      "eli7",
-      "extend love",
-      "foundation",
-      "humanitarian",
-      "vulnerable",
-      "women",
-      "girls",
-      "empowerment",
-      "disability",
-      "persons with disabilities",
-      "inclusion",
-    ],
-    text:
-      "Through collaboration with ELI7 Foundation and FindOneCampus, BDI seeks to advance humanitarian development, women and girls' empowerment, disability inclusion, skills development and access to meaningful economic opportunities. Our shared objective is to build an inclusive economy where no one is left behind.",
-    link: "impact",
-  },
-
-  {
-    keywords: [
-      "ecosystem",
-      "mx2",
-      "extension",
-      "partnership",
-      "partners",
-      "partner",
-      "collaborate",
-    ],
-    text:
-      "BDI welcomes collaboration with local and international businesses, public institutions, humanitarian organisations, research institutions and development partners interested in sustainable economic and social development.",
-    link: "contact",
-  },
-
-  {
-    keywords: [
-      "commitment",
-      "promise",
-      "goal",
-      "purpose",
-      "future",
-      "generations",
-    ],
-    text:
-      "BDI is committed to creating lasting impact through systems, partnerships, platforms and opportunities intended to serve future generations and advance sustainable development.",
-    link: "aboutBdi",
-  },
-
-  // CAREERS
-
-  {
-    keywords: [
-      "careers",
-      "career",
-      "jobs",
-      "job",
-      "vacancy",
-      "vacancies",
-      "employment",
-      "apply",
-      "internship",
-      "recruitment",
-    ],
-    text:
-      "The BDI careers platform features employment opportunities from BDI and external employers across Bauchi State, Nigeria and beyond. Open an opportunity and follow the application instructions provided by the employer.",
-    link: "careers",
-  },
-
-  {
-    keywords: [
-      "post a job",
-      "post job",
-      "post a vacancy",
-      "submit vacancy",
-      "submit job",
-      "employer",
-      "advertise a job",
-      "add vacancy",
-      "publish vacancy",
-    ],
-    text:
-      "Employers and organisations can submit vacancies through the Post a Vacancy page without creating an account. Each submitted opportunity is reviewed by BDI before publication. Employers receive credentials to manage their vacancy.",
-    link: "postJob",
-  },
-
-  {
-    keywords: [
-      "manage vacancy",
-      "manage job",
-      "edit vacancy",
-      "update vacancy",
-      "delete vacancy",
-      "close vacancy",
-      "management code",
-      "lost code",
-      "reference code",
-      "recover code",
-    ],
-    text:
-      "Employers can manage their submitted opportunities using their vacancy reference and management access code. Updates may require administrative review. Once recruitment is completed, employers can close the opportunity. If your credentials are lost, contact BDI for assistance.",
-    link: "manageJob",
-  },
-
-  {
-    keywords: [
-      "inclusive job",
-      "inclusive employment",
-      "disability badge",
-      "inclusive vacancy",
-      "special needs",
-      "accessible job",
-      "disability inclusion",
-      "accommodations",
-    ],
-    text:
-      "Employers can voluntarily identify employment opportunities that welcome persons with disabilities and describe available accessibility support. The inclusion badge helps job seekers identify these opportunities. Applicants should confirm their individual accessibility requirements with the employer.",
-    link: "careers",
-  },
-
-  // ADVERTISING
-
-  {
-    keywords: [
-      "advertise",
-      "advertising",
-      "advertisement",
-      "advert",
-      "campaign",
-      "sponsorship",
-      "promotion",
-      "banner",
-      "advertising cost",
-      "advertising placement",
-    ],
-    text:
-      "BDI offers advertising and commercial visibility opportunities through designated placements across the homepage, news, careers and investment-related pages. Multiple approved campaigns may rotate within the same placement. Advertising fees, schedules and other commercial arrangements are agreed with BDI.",
-    link: "contact",
-  },
-
-  // BAUCHI STATE
-
-  {
-    keywords: [
-      "bauchi",
-      "state",
-      "where",
-      "located",
-      "position",
-      "country",
-      "nigeria",
-      "africa",
-      "geography",
-      "coordinates",
-    ],
-    text:
-      "Bauchi State is located in Northern Nigeria. Explore our Bauchi State profile for information about geography, economic potential, demographics and development opportunities.",
-    link: "aboutBsg",
-  },
-
-  {
-    keywords: [
-      "population",
-      "people",
-      "demographics",
-      "census",
-      "growth",
-      "how many",
-      "size",
-    ],
-    text:
-      "The BDI website's Bauchi State profile provides population and demographic information. Population estimates change over time and should be checked against current official statistical publications when needed.",
-    link: "aboutBsg",
-  },
-
-  {
-    keywords: [
-      "local government",
-      "lga",
-      "20",
-      "alkaleri",
-      "local government areas",
-    ],
-    text:
-      "Bauchi State has 20 Local Government Areas: Alkaleri, Bauchi, Bogoro, Dambam, Darazo, Dass, Gamawa, Ganjuwa, Giade, Itas/Gadau, Jama'are, Katagum, Kirfi, Misau, Ningi, Shira, Tafawa Balewa, Toro, Warji and Zaki.",
-    link: "aboutBsg",
-  },
-
-  {
-    keywords: [
-      "geography",
-      "sudan",
-      "sahel",
-      "savannah",
-      "vegetation",
-      "landscape",
-      "terrain",
-      "mountainous",
-    ],
-    text:
-      "Bauchi State features Sudan and Sahel savannah vegetation zones, diverse geographical landscapes and significant agricultural and natural resource potential.",
-    link: "aboutBsg",
-  },
-
-  {
-    keywords: [
-      "governance",
-      "political",
-      "structure",
-      "senatorial",
-      "assembly",
-      "representatives",
-      "zones",
-    ],
-    text:
-      "Bauchi State has local government, state-level and traditional governance structures. Visit the Bauchi State profile for additional information about its administrative and political organisation.",
-    link: "aboutBsg",
-  },
-
-  {
-    keywords: [
-      "history",
-      "created",
-      "1976",
-      "colonial",
-      "pre-1967",
-      "north eastern",
-      "gombe",
-      "timeline",
-    ],
-    text:
-      "Bauchi State was officially created in 1976. Gombe State was subsequently carved out of Bauchi in 1996. You can learn more about the state's historical development through the Bauchi State profile.",
-    link: "aboutBsg",
-  },
-
-  {
-    keywords: [
-      "ethnic",
-      "groups",
-      "tribes",
-      "hausa",
-      "fulani",
-      "gerawa",
-      "sayawa",
-      "jarawa",
-      "bulewa",
-      "kare-kare",
-      "kanuri",
-      "warjawa",
-      "zulawa",
-      "diversity",
-    ],
-    text:
-      "Bauchi State is home to a diverse range of ethnic communities, cultures, languages and traditions. These include Hausa, Fulani, Gerawa, Sayawa, Jarawa, Bulewa and many other communities.",
-    link: "aboutBsg",
-  },
-
-  {
-    keywords: [
-      "emirate",
-      "councils",
-      "traditional",
-      "rulers",
-      "katagum",
-      "misau",
-      "jama'are",
-      "ningi",
-      "dass",
-    ],
-    text:
-      "Traditional institutions play an important role in cultural preservation and community development throughout Bauchi State. Visit the Bauchi State profile for further information.",
-    link: "aboutBsg",
-  },
-
-  {
-    keywords: [
-      "rivers",
-      "dams",
-      "water",
-      "gongola",
-      "gubi",
-      "tilden",
-      "maladumba",
-      "natural resources",
-    ],
-    text:
-      "Important water bodies in Bauchi State include the Gongola River, Jama'are River, Gubi Dam, Tilden Fulani Dam and Maladumba Lake.",
-    link: "aboutBsg",
-  },
-
-  // WEBSITE SUPPORT
-
-  {
-    keywords: [
-      "news",
-      "updates",
-      "latest news",
-      "press",
-      "media",
-      "publication",
-    ],
-    text:
-      "Visit the BDI Media Centre to read news, institutional engagement updates and development-related publications.",
-    link: "mostRecent",
-  },
-
-  {
-    keywords: [
-      "project",
-      "projects",
-      "initiatives",
-      "development projects",
-    ],
-    text:
-      "The Projects and Initiatives page provides information about BDI's development-focused activities and collaborative initiatives.",
-    link: "projects",
-  },
-
-  {
-    keywords: [
-      "privacy",
-      "personal data",
-      "data protection",
-      "cookies",
-      "information security",
-    ],
-    text:
-      "Our Privacy Policy explains how personal information is collected, used and managed across the BDI website and its services.",
-    link: "privacy",
-  },
-
-  {
-    keywords: [
-      "terms",
-      "conditions",
-      "rules",
-      "terms of use",
-    ],
-    text:
-      "The BDI Terms of Use explain the conditions governing website access, employment submissions, advertising services and investment publications.",
-    link: "terms",
-  },
-
-  {
-    keywords: [
-      "contact",
-      "email",
-      "phone",
-      "reach",
-      "talk",
-      "address",
-      "whatsapp",
-      "support",
-    ],
-    text:
-      "You can reach the Bauchi State Development Initiative at info.bdi.invest@gmail.com or through the official communication channels available on our Contact page.",
-    link: "contact",
-  },
-
-  {
-    keywords: [
-      "page",
-      "link",
-      "navigate",
-      "find",
-      "where is",
-      "faq",
-      "questions",
-    ],
-    text:
-      "You can explore the BDI website through our investment pages, Investment Map, projects, news, careers, innovation, impact and contact sections. Our FAQ page provides additional information.",
-    link: "faqs",
-  },
-
 ];
 
-// ======================================================
-// LINK LABELS
-// ======================================================
+// ==========================================
+// TEXT NORMALISATION
+// ==========================================
 
-const linkLabels: Record<string, string> = {
-  home: "Visit Homepage",
-  aboutBdi: "Learn More About BDI",
-  aboutBsg: "Explore Bauchi State",
-  investments: "Explore Investment Sectors",
-  investmentMap: "View Investment Map",
-  innovation: "Discover Innovation",
-  impact: "Explore Our Impact",
-  careers: "Browse Opportunities",
-  postJob: "Post a Vacancy",
-  manageJob: "Manage Vacancy",
-  projects: "Explore Projects",
-  mostRecent: "Read News and Updates",
-  privacy: "Read Privacy Policy",
-  terms: "Read Terms of Use",
-  faqs: "Read Frequently Asked Questions",
-  contact: "Contact BDI",
-};
-
-// ======================================================
-// RESPONSE GENERATOR
-// ======================================================
-
-function getBotResponse(
-  input: string
-): Omit<ChatMessage, "id" | "role"> {
-
-  const q = input
+function normalize(value: string) {
+  return value
     .toLowerCase()
-    .trim()
-    .replace(/[?!,.]/g, "");
+    .normalize("NFKD")
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
-  if (
-    /^(hi|hello|hey|good morning|good afternoon|good evening)$/.test(q)
-  ) {
-    return {
-      text:
-        "Hello! Welcome to BDI. How can I assist you today? You can ask me about investment opportunities, employment, advertising, development initiatives or our website.",
-    };
-  }
+const stopWords = new Set([
+  "the",
+  "a",
+  "an",
+  "is",
+  "are",
+  "it",
+  "in",
+  "on",
+  "of",
+  "to",
+  "for",
+  "and",
+  "i",
+  "me",
+  "my",
+  "how",
+  "can",
+  "what",
+  "do",
+  "does",
+  "please",
+  "about",
+  "you",
+  "your",
+  "bdi",
+  "bauchi",
+  "state",
+]);
 
-  const stopWords = new Set([
-    "the",
-    "a",
-    "an",
-    "is",
-    "are",
-    "of",
-    "to",
-    "in",
-    "on",
-    "and",
-    "can",
-    "i",
-    "you",
-    "for",
-    "what",
-    "how",
-    "do",
-    "does",
-    "my",
-    "me",
-    "it",
-  ]);
-
-  const words = q
-    .split(/\s+/)
+function meaningfulWords(value: string) {
+  return normalize(value)
+    .split(" ")
     .filter(
       (word) =>
-        word.length > 1 && !stopWords.has(word)
+        word.length > 2 &&
+        !stopWords.has(word)
     );
+}
 
-  let bestMatch: KnowledgeItem | null = null;
+// ==========================================
+// INTELLIGENT FAQ MATCHING
+// ==========================================
+
+function findFAQ(input: string): FAQ | null {
+
+  const query = normalize(input);
+
+  const inputWords =
+    meaningfulWords(input);
+
+  let bestItem: FAQ | null = null;
+
   let bestScore = 0;
 
-  for (const item of knowledgeBase) {
+  for (const item of BDI_ASSISTANT_KNOWLEDGE) {
+
     let score = 0;
 
-    for (const keyword of item.keywords) {
-      const phrase = keyword.toLowerCase();
+    const question =
+      normalize(item.question);
 
-      const keywordWords = phrase.split(/\s+/);
-
-      if (keywordWords.length > 1 && q.includes(phrase)) {
-        score += 25 + keywordWords.length;
-      } else if (words.includes(phrase)) {
-        score += 8;
-      }
+    if (query === question) {
+      score += 100;
     }
 
-    for (const word of words) {
-      if (
-        item.text
-          .toLowerCase()
-          .split(/\W+/)
-          .includes(word)
+    for (const keyword of item.keywords) {
+
+      const phrase = normalize(keyword);
+
+      if (!phrase) continue;
+
+      if (query === phrase) {
+
+        score += 40;
+
+      } else if (
+        ` ${query} `.includes(
+          ` ${phrase} `
+        )
       ) {
-        score += 1;
+
+        score +=
+          phrase.split(" ").length > 1
+            ? 15
+            : 7;
+
       }
+
+    }
+
+    const questionWords =
+      meaningfulWords(
+        `${item.question} ${item.keywords.join(" ")}`
+      );
+
+    for (const word of inputWords) {
+
+      if (questionWords.includes(word)) {
+        score += 3;
+      }
+
     }
 
     if (score > bestScore) {
+
       bestScore = score;
-      bestMatch = item;
+
+      bestItem = item;
+
     }
+
   }
 
-  if (bestMatch && bestScore >= 8) {
-    let responseText = bestMatch.text;
+  return bestScore >= 10
+    ? bestItem
+    : null;
 
-    if (q.includes("vision") && bestMatch.vision) {
-      responseText = bestMatch.vision;
+}
+
+function faqReply(item: FAQ): ChatReply {
+
+  return {
+
+    text: item.answer,
+
+    links: item.link
+      ? [
+          {
+            label: item.link.label,
+            href: item.link.href,
+          },
+        ]
+      : [],
+
+    topic: "general",
+
+  };
+
+}
+
+// ==========================================
+// DATE HELPERS - WEST AFRICA TIME
+// ==========================================
+
+function todayInBauchi() {
+
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Lagos",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+
+  const year = parts.find(
+    (part) => part.type === "year"
+  )?.value;
+
+  const month = parts.find(
+    (part) => part.type === "month"
+  )?.value;
+
+  const day = parts.find(
+    (part) => part.type === "day"
+  )?.value;
+
+  return `${year}-${month}-${day}`;
+
+}
+
+function addDays(
+  value: string,
+  days: number
+) {
+
+  const date = new Date(
+    `${value}T00:00:00Z`
+  );
+
+  date.setUTCDate(
+    date.getUTCDate() + days
+  );
+
+  return date.toISOString().slice(0, 10);
+
+}
+
+function formatDate(
+  value?: string | null
+) {
+
+  if (!value) return "";
+
+  const date = new Date(value);
+
+  if (!Number.isFinite(date.getTime())) {
+    return "";
+  }
+
+  return date.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Africa/Lagos",
+  });
+
+}
+
+const monthNames = [
+  "january",
+  "february",
+  "march",
+  "april",
+  "may",
+  "june",
+  "july",
+  "august",
+  "september",
+  "october",
+  "november",
+  "december",
+];
+
+function getEventDateRange(
+  input: string
+) {
+
+  const query = input.toLowerCase();
+
+  const today = todayInBauchi();
+
+  const [currentYear, currentMonth] =
+    today.split("-").map(Number);
+
+  const exactDate =
+    query.match(/\b\d{4}-\d{2}-\d{2}\b/)?.[0];
+
+  if (exactDate) {
+
+    const date = new Date(
+      `${exactDate}T00:00:00Z`
+    );
+
+    if (
+      Number.isFinite(date.getTime()) &&
+      date.toISOString().slice(0, 10) ===
+        exactDate
+    ) {
+
+      return {
+        start: exactDate,
+        end: exactDate,
+        label: formatDate(exactDate),
+        href: `/events/date/${exactDate}`,
+      };
+
     }
 
-    if (q.includes("mission") && bestMatch.mission) {
-      responseText = bestMatch.mission;
-    }
+  }
+
+  if (/\btomorrow\b/.test(query)) {
+
+    const tomorrow = addDays(today, 1);
 
     return {
-      text: responseText,
-      link: {
-        href: siteLinks[bestMatch.link] || "/",
-        label: linkLabels[bestMatch.link] || "Learn More",
-      },
+      start: tomorrow,
+      end: tomorrow,
+      label: "tomorrow",
+      href: `/events/date/${tomorrow}`,
     };
+
+  }
+
+  if (/\btoday\b/.test(query)) {
+
+    return {
+      start: today,
+      end: today,
+      label: "today",
+      href: `/events/date/${today}`,
+    };
+
+  }
+
+  if (/\bnext week\b/.test(query)) {
+
+    const date = new Date(
+      `${today}T00:00:00Z`
+    );
+
+    const weekday = (
+      date.getUTCDay() + 6
+    ) % 7;
+
+    const start = addDays(
+      today,
+      7 - weekday
+    );
+
+    return {
+      start,
+      end: addDays(start, 6),
+      label: "next week",
+      href: `/events?month=${start.slice(0, 7)}`,
+    };
+
+  }
+
+  if (/\bthis week\b/.test(query)) {
+
+    const date = new Date(
+      `${today}T00:00:00Z`
+    );
+
+    const weekday = (
+      date.getUTCDay() + 6
+    ) % 7;
+
+    return {
+      start: today,
+      end: addDays(today, 6 - weekday),
+      label: "this week",
+      href: `/events?month=${today.slice(0, 7)}`,
+    };
+
+  }
+
+  let year = currentYear;
+
+  let month = currentMonth;
+
+  let monthSelected = false;
+
+  if (/\bnext month\b/.test(query)) {
+
+    monthSelected = true;
+
+    month += 1;
+
+    if (month > 12) {
+      month = 1;
+      year += 1;
+    }
+
+  } else if (/\bthis month\b/.test(query)) {
+
+    monthSelected = true;
+
+  } else {
+
+    const namedMonth =
+      monthNames.findIndex((name) =>
+        new RegExp(`\\b${name}\\b`).test(query)
+      );
+
+    if (namedMonth >= 0) {
+
+      monthSelected = true;
+
+      month = namedMonth + 1;
+
+      const explicitYear =
+        query.match(/\b20\d{2}\b/)?.[0];
+
+      if (explicitYear) {
+
+        year = Number(explicitYear);
+
+      } else if (month < currentMonth) {
+
+        year += 1;
+
+      }
+
+    }
+
+  }
+
+  if (monthSelected) {
+
+    const monthKey =
+      `${year}-${String(month).padStart(2, "0")}`;
+
+    const lastDay = new Date(
+      Date.UTC(year, month, 0)
+    ).getUTCDate();
+
+    return {
+
+      start: `${monthKey}-01`,
+
+      end:
+        `${monthKey}-${String(lastDay).padStart(2, "0")}`,
+
+      label:
+        `${monthNames[month - 1][0].toUpperCase()}${monthNames[month - 1].slice(1)} ${year}`,
+
+      href: `/events?month=${monthKey}`,
+
+    };
+
   }
 
   return {
-    text:
-      "I can help you find information about BDI, investment opportunities, employment, advertising, humanitarian initiatives and website services. If you require more specific assistance, please contact our team.",
-    link: {
-      href: "/contact",
-      label: "Contact BDI",
-    },
+    start: today,
+    end: addDays(today, 90),
+    label: "the next 90 days",
+    href: "/events",
   };
+
 }
 
-// ======================================================
-// CHAT ASSISTANT COMPONENT
-// ======================================================
+// ==========================================
+// PUBLIC LIVE EVENTS
+// ==========================================
+
+async function getLiveEvents(
+  input: string
+): Promise<ChatReply> {
+
+  const supabase = createClient();
+
+  const range = getEventDateRange(input);
+
+  const query = normalize(input);
+
+  let request = supabase
+    .from("events")
+    .select(
+      "id,title,category,location,venue,start_date,end_date"
+    )
+    .eq("review_status", "approved")
+    .eq("event_status", "scheduled")
+    .lte("start_date", range.end)
+    .gte("end_date", range.start);
+
+  if (
+    /\b(football|sport|sports|match|matches)\b/.test(
+      query
+    )
+  ) {
+
+    request = request.ilike(
+      "category",
+      "%Sport%"
+    );
+
+  } else if (
+    /\b(culture|cultural|festival|festivals)\b/.test(
+      query
+    )
+  ) {
+
+    request = request.ilike(
+      "category",
+      "%Culture%"
+    );
+
+  } else if (
+    /\b(education|training|workshop|workshops)\b/.test(
+      query
+    )
+  ) {
+
+    request = request.ilike(
+      "category",
+      "%Education%"
+    );
+
+  }
+
+  const { data, error } = await request
+    .order("start_date", {
+      ascending: true,
+    })
+    .limit(5);
+
+  if (error) {
+
+    return {
+      text:
+        "I couldn't retrieve the current events right now. Please visit the events calendar for the latest published listings.",
+
+      links: [
+        {
+          label: "Open the events calendar",
+          href: range.href,
+        },
+      ],
+
+      topic: "events",
+    };
+
+  }
+
+  if (!data?.length) {
+
+    return {
+
+      text:
+        `No matching published events were found for ${range.label}. You can explore another date or submit an event for review.`,
+
+      links: [
+        {
+          label: "Browse the events calendar",
+          href: range.href,
+        },
+        {
+          label: "Submit an event",
+          href: "/events/submit",
+        },
+      ],
+
+      topic: "events",
+
+    };
+
+  }
+
+  return {
+
+    text:
+      `Here are ${data.length} published events found for ${range.label}. Select an event to see its full information.`,
+
+    links: [
+
+      ...data.map((event) => ({
+
+        label: event.title,
+
+        href:
+          `/events/${encodeURIComponent(event.id)}`,
+
+        detail: [
+          formatDate(event.start_date),
+
+          event.venue ||
+            event.location ||
+            "Bauchi State",
+        ]
+          .filter(Boolean)
+          .join(" · "),
+
+      })),
+
+      {
+        label: "View the full calendar",
+        href: range.href,
+      },
+
+    ],
+
+    topic: "events",
+
+  };
+
+}
+
+// ==========================================
+// PUBLIC LIVE JOB OPPORTUNITIES
+// ==========================================
+
+async function getLiveJobs(
+  input: string
+): Promise<ChatReply> {
+
+  const supabase = createClient();
+
+  const query = normalize(input);
+
+  let request = supabase
+    .from("careers")
+    .select(
+      "id,title,location,type,application_deadline"
+    )
+    .eq("review_status", "approved")
+    .eq("is_published", true);
+
+  if (/\babuja\b/.test(query)) {
+
+    request = request.ilike(
+      "location",
+      "%Abuja%"
+    );
+
+  } else if (/\blagos\b/.test(query)) {
+
+    request = request.ilike(
+      "location",
+      "%Lagos%"
+    );
+
+  } else if (
+    /\b(in bauchi|bauchi jobs|bauchi vacancies)\b/.test(
+      query
+    )
+  ) {
+
+    request = request.ilike(
+      "location",
+      "%Bauchi%"
+    );
+
+  }
+
+  const jobKeywords = [
+    "teach",
+    "account",
+    "nurse",
+    "developer",
+    "driver",
+    "engineer",
+    "intern",
+    "marketing",
+    "sales",
+    "manager",
+    "security",
+  ];
+
+  const jobKeyword = jobKeywords.find(
+    (keyword) => query.includes(keyword)
+  );
+
+  if (jobKeyword) {
+
+    request = request.ilike(
+      "title",
+      `%${jobKeyword}%`
+    );
+
+  }
+
+  const now = new Date().toISOString();
+
+  const { data, error } = await request
+
+    .or(
+      `application_deadline.is.null,application_deadline.gt.${now}`
+    )
+
+    .order("created_at", {
+      ascending: false,
+    })
+
+    .limit(5);
+
+  if (error) {
+
+    return {
+
+      text:
+        "I couldn't retrieve the current vacancies right now. Please visit our careers page for the latest opportunities.",
+
+      links: [
+        {
+          label: "Browse current vacancies",
+          href: "/careers",
+        },
+      ],
+
+      topic: "jobs",
+
+    };
+
+  }
+
+  if (!data?.length) {
+
+    return {
+
+      text:
+        "No matching active vacancies were found on BDI for this search. Check the careers page regularly for new opportunities.",
+
+      links: [
+        {
+          label: "Visit careers",
+          href: "/careers",
+        },
+      ],
+
+      topic: "jobs",
+
+    };
+
+  }
+
+  return {
+
+    text:
+      "Here are some current published vacancies. Open each opportunity to review the employer's application instructions.",
+
+    links: [
+
+      ...data.map((job) => ({
+
+        label: job.title,
+
+        href:
+          `/careers/${encodeURIComponent(job.id)}`,
+
+        detail: [
+
+          job.location,
+
+          job.type,
+
+          job.application_deadline
+            ? `Deadline: ${formatDate(
+                job.application_deadline
+              )}`
+            : null,
+
+        ]
+          .filter(Boolean)
+          .join(" · "),
+
+      })),
+
+      {
+        label: "View all careers and opportunities",
+        href: "/careers",
+      },
+
+    ],
+
+    topic: "jobs",
+
+  };
+
+}
+
+// ==========================================
+// PUBLIC LIVE NEWS
+// ==========================================
+
+async function getLiveNews(): Promise<ChatReply> {
+
+  const supabase = createClient();
+
+  const { data, error } = await supabase
+
+    .from("news")
+
+    .select(
+      "slug,title,published_at"
+    )
+
+    .eq("is_published", true)
+
+    .order("published_at", {
+      ascending: false,
+      nullsFirst: false,
+    })
+
+    .limit(5);
+
+  if (error || !data?.length) {
+
+    return {
+
+      text:
+        "Visit our media centre for the latest available development news and institutional updates.",
+
+      links: [
+        {
+          label: "Visit the media centre",
+          href: "/media/news",
+        },
+      ],
+
+      topic: "news",
+
+    };
+
+  }
+
+  return {
+
+    text:
+      "Here are the latest published news articles and updates from BDI.",
+
+    links: [
+
+      ...data
+        .filter((article) => Boolean(article.slug))
+        .map((article) => ({
+
+          label: article.title,
+
+          href:
+            `/media/news/${encodeURIComponent(article.slug)}`,
+
+          detail: formatDate(
+            article.published_at
+          ),
+
+        })),
+
+      {
+        label: "View all news",
+        href: "/media/news",
+      },
+
+    ],
+
+    topic: "news",
+
+  };
+
+}
+
+// ==========================================
+// PUBLIC INVESTMENT OPPORTUNITIES
+// ==========================================
+
+async function getLiveInvestments(): Promise<ChatReply> {
+
+  const supabase = createClient();
+
+  const { data, error } = await supabase
+
+    .from("investment_opportunities")
+
+    .select(
+      "id,title,category,location"
+    )
+
+    .eq("is_published", true)
+
+    .order("sort_order", {
+      ascending: true,
+    })
+
+    .limit(5);
+
+  if (error || !data?.length) {
+
+    return {
+
+      text:
+        "Visit our Investment Map to explore published proposals and identified areas of economic interest.",
+
+      links: [
+        {
+          label: "Explore the Investment Map",
+          href: "/investment-map",
+        },
+      ],
+
+      topic: "investment",
+
+    };
+
+  }
+
+  return {
+
+    text:
+      "Here are some published investment proposals and identified opportunities. These are research and development concepts, not guarantees of commercial viability or financial returns.",
+
+    links: [
+
+      ...data.map((item) => ({
+
+        label: item.title,
+
+        href:
+          `/investment-map/${encodeURIComponent(item.id)}`,
+
+        detail: [
+          item.category,
+          item.location,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+
+      })),
+
+      {
+        label: "Explore all investment proposals",
+        href: "/investment-map",
+      },
+
+    ],
+
+    topic: "investment",
+
+  };
+
+}
+
+// ==========================================
+// MAIN RESPONSE ENGINE
+// ==========================================
+
+async function getBotResponse(
+  input: string,
+  previousTopic: ChatTopic
+): Promise<ChatReply> {
+
+  const query = normalize(input);
+
+  if (
+    /^(hi|hello|hey|good morning|good afternoon|good evening|sannu|assalamu alaikum)$/.test(
+      query
+    )
+  ) {
+
+    return {
+
+      text:
+        "Hello! Welcome to BDI. Would you like to explore upcoming events, job opportunities, investment information or another service?",
+
+      links: [
+        {
+          label: "Upcoming events",
+          href: "/events",
+        },
+        {
+          label: "Careers and opportunities",
+          href: "/careers",
+        },
+      ],
+
+      topic: "general",
+
+    };
+
+  }
+
+  if (
+    /^(thank you|thanks|thank you very much)$/.test(
+      query
+    )
+  ) {
+
+    return {
+
+      text:
+        "You're welcome. Feel free to ask another question whenever you need assistance.",
+
+      topic: previousTopic,
+
+    };
+
+  }
+
+  // Never request confidential management details.
+
+  if (
+    /\b(lost code|forgot code|recover code|management code)\b/.test(
+      query
+    )
+  ) {
+
+    return {
+
+      text:
+        "If you need help recovering a vacancy management code, contact our official WhatsApp support. Please do not enter your secret code, password or confidential information into this chat.",
+
+      links: [
+
+        {
+          label: "Request WhatsApp assistance",
+          href: BDI_WHATSAPP,
+        },
+
+        {
+          label: "Manage a vacancy",
+          href: "/careers/manage-job",
+        },
+
+      ],
+
+      topic: "jobs",
+
+    };
+
+  }
+
+  const matchedFAQ = findFAQ(input);
+
+  // Prioritise user instructions and administrative HOW-TO questions.
+
+  if (
+
+    matchedFAQ &&
+
+    /\b(submit|upload|publish|post|approve|approval|manage|edit|remove|delete|close|recover|mandatory|advertise|sponsor|share|contact|partner|download|apply)\b/.test(
+      query
+    )
+
+  ) {
+
+    return faqReply(matchedFAQ);
+
+  }
+
+  // Inclusion questions are answered without
+  // guessing disability inclusion database fields.
+
+  if (
+    matchedFAQ &&
+    /\b(disability|disabilities|inclusive|inclusion|special needs)\b/.test(
+      query
+    )
+  ) {
+
+    return faqReply(matchedFAQ);
+
+  }
+
+  // WhatsApp channel.
+
+  if (
+    /\b(whatsapp channel|join channel|follow channel)\b/.test(
+      query
+    )
+  ) {
+
+    return {
+
+      text:
+        "Follow the official BDI WhatsApp channel for available updates on events, jobs and development opportunities.",
+
+      links: [
+        {
+          label: "Follow our WhatsApp channel",
+          href: BDI_WHATSAPP_CHANNEL,
+        },
+      ],
+
+      topic: "general",
+
+    };
+
+  }
+
+  // Live event search and contextual date follow-ups.
+
+  const eventIntent =
+    /\b(event|events|calendar|football|matches|festival|festivals|conference|conferences|workshop|workshops)\b/.test(
+      query
+    );
+
+  const dateFollowUp =
+    previousTopic === "events" &&
+    (
+      /\b(today|tomorrow|next month|this month|next week|this week)\b/.test(
+        query
+      ) ||
+
+      monthNames.some(
+        (month) =>
+          new RegExp(
+            `\\b${month}\\b`
+          ).test(query)
+      ) ||
+
+      /\d{4}-\d{2}-\d{2}/.test(input)
+    );
+
+  if (
+    dateFollowUp ||
+    (
+      eventIntent &&
+      !/\b(cancel|postpone|fee|how to submit)\b/.test(
+        query
+      )
+    )
+  ) {
+
+    return getLiveEvents(input);
+
+  }
+
+  // Live job search.
+
+  if (
+    /\b(job|jobs|vacancy|vacancies|careers|internship|internships)\b/.test(
+      query
+    )
+  ) {
+
+    return getLiveJobs(input);
+
+  }
+
+  // Live news.
+
+  if (
+    /\b(news|latest articles|recent articles|latest updates)\b/.test(
+      query
+    )
+  ) {
+
+    return getLiveNews();
+
+  }
+
+  // Live investment opportunities.
+
+  if (
+    /\b(investment opportunities|investment proposals|investment map)\b/.test(
+      query
+    )
+  ) {
+
+    return getLiveInvestments();
+
+  }
+
+  // General information.
+
+  if (matchedFAQ) {
+
+    return faqReply(matchedFAQ);
+
+  }
+
+  // Honest fallback instead of inventing answers.
+
+  return {
+
+    text:
+      "I don't have a reliable answer to that question yet. I can assist with BDI services, Bauchi State information, upcoming events, jobs, published research and partnerships. You can also contact our team directly.",
+
+    links: [
+
+      {
+        label: "Contact BDI on WhatsApp",
+        href: BDI_WHATSAPP,
+      },
+
+      {
+        label: "Frequently asked questions",
+        href: "/faqs",
+      },
+
+    ],
+
+    topic: "general",
+
+  };
+
+}
+
+// ==========================================
+// CHAT RESPONSE LINKS
+// ==========================================
+
+function ChatMessageLinks({
+  links,
+  onNavigate,
+}: {
+  links: ChatLink[];
+  onNavigate: () => void;
+}) {
+
+  return (
+
+    <div className="mt-3 space-y-2 border-t border-gray-200 pt-3">
+
+      {links.map((link, index) => {
+
+        const external =
+          /^https?:\/\//i.test(link.href);
+
+        const content = (
+
+          <>
+
+            <div className="min-w-0 flex-1">
+
+              <p className="break-words text-xs font-semibold leading-relaxed text-primary">
+
+                {link.label}
+
+              </p>
+
+              {link.detail && (
+
+                <p className="mt-1 text-[11px] leading-relaxed text-gray-500">
+
+                  {link.detail}
+
+                </p>
+
+              )}
+
+            </div>
+
+            <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-primary" />
+
+          </>
+
+        );
+
+        const className =
+          "flex items-start gap-2 border border-gray-200 bg-[#f7f5ef] p-2.5 transition-colors hover:border-primary hover:bg-[#eaf0e8]";
+
+        return external ? (
+
+          <a
+            key={`${link.href}-${index}`}
+            href={link.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={className}
+          >
+
+            {content}
+
+          </a>
+
+        ) : (
+
+          <Link
+            key={`${link.href}-${index}`}
+            href={link.href}
+            onClick={onNavigate}
+            className={className}
+          >
+
+            {content}
+
+          </Link>
+
+        );
+
+      })}
+
+    </div>
+
+  );
+
+}
+
+// ==========================================
+// MAIN FLOATING CHAT ASSISTANT
+// ==========================================
 
 export default function AiChatBox() {
 
-  const [isOpen, setIsOpen] = useState(false);
-  const [isDismissed, setIsDismissed] = useState(false);
-  const [isReady, setIsReady] = useState(false);
+  const [isOpen, setIsOpen] =
+    useState(false);
 
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: 1,
-      role: "bot",
-      text:
-        "Hello! I'm the BDI Assistant. I can help you find information about investments, employment opportunities, advertising, humanitarian initiatives and services across our website.",
-    },
-  ]);
+  const [messages, setMessages] =
+    useState<ChatMessage[]>([
+      welcomeMessage,
+    ]);
 
-  const [input, setInput] = useState("");
-  const [isTyping, setIsTyping] = useState(false);
+  const [input, setInput] =
+    useState("");
 
-  const messagesContainerRef =
+  const [isTyping, setIsTyping] =
+    useState(false);
+
+  const topicRef =
+    useRef<ChatTopic>("general");
+
+  const messageIdRef =
+    useRef(1);
+
+  const requestIdRef =
+    useRef(0);
+
+  const busyRef =
+    useRef(false);
+
+  const messagesEndRef =
     useRef<HTMLDivElement>(null);
 
-  const responseTimerRef =
-    useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const nextMessageId = useRef(2);
-
-  // Check whether the visitor dismissed the assistant.
+  const inputRef =
+    useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    try {
-      const dismissed =
-        sessionStorage.getItem(DISMISS_KEY);
 
-      if (dismissed === "true") {
-        setIsDismissed(true);
-      }
-    } catch {
-      // The assistant remains functional if storage is unavailable.
-    } finally {
-      setIsReady(true);
-    }
-  }, []);
+    if (isOpen) {
 
-  // Scroll only within the conversation.
-
-  useEffect(() => {
-    if (isOpen && messagesContainerRef.current) {
-      const container = messagesContainerRef.current;
-
-      container.scrollTo({
-        top: container.scrollHeight,
+      messagesEndRef.current?.scrollIntoView({
         behavior: "smooth",
+        block: "nearest",
       });
-    }
-  }, [messages, isOpen, isTyping]);
 
-  // Clear pending reply when the component unmounts.
-
-  useEffect(() => {
-    return () => {
-      if (responseTimerRef.current) {
-        clearTimeout(responseTimerRef.current);
-      }
-    };
-  }, []);
-
-  // Escape minimises the chat.
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setIsOpen(false);
-      }
-    };
-
-    window.addEventListener("keydown", handleEscape);
-
-    return () => {
-      window.removeEventListener(
-        "keydown",
-        handleEscape
-      );
-    };
-  }, [isOpen]);
-
-  // Dismiss the entire assistant.
-
-  const dismissAssistant = () => {
-
-    setIsOpen(false);
-    setIsDismissed(true);
-
-    if (responseTimerRef.current) {
-      clearTimeout(responseTimerRef.current);
-      responseTimerRef.current = null;
     }
 
-    setIsTyping(false);
+  }, [messages, isTyping, isOpen]);
 
-    try {
-      sessionStorage.setItem(
-        DISMISS_KEY,
-        "true"
-      );
-    } catch {
-      // The assistant is still hidden for the current render.
+  // ========================================
+  // SEND MESSAGE
+  // ========================================
+
+  async function handleSend(
+    text: string
+  ) {
+
+    const value = text.trim().slice(0, 500);
+
+    if (!value || busyRef.current) {
+      return;
     }
-  };
 
-  // Send a message.
+    busyRef.current = true;
 
-  const handleSend = () => {
+    const requestId =
+      ++requestIdRef.current;
 
-    const message = input.trim();
+    setMessages((previous) => [
 
-    if (!message || isTyping) return;
+      ...previous,
 
-    const userMessage: ChatMessage = {
-      id: nextMessageId.current++,
-      role: "user",
-      text: message,
-    };
+      {
+        id: messageIdRef.current++,
+        role: "user",
+        text: value,
+      },
 
-    setMessages((prev) => [
-      ...prev,
-      userMessage,
     ]);
 
     setInput("");
+
     setIsTyping(true);
 
-    responseTimerRef.current = setTimeout(() => {
+    try {
 
-      const response = getBotResponse(message);
+      const reply = await getBotResponse(
+        value,
+        topicRef.current
+      );
 
-      setMessages((prev) => [
-        ...prev,
+      if (
+        requestId !== requestIdRef.current
+      ) {
+        return;
+      }
+
+      topicRef.current =
+        reply.topic || "general";
+
+      setMessages((previous) => [
+
+        ...previous,
+
         {
-          id: nextMessageId.current++,
+          id: messageIdRef.current++,
           role: "bot",
-          ...response,
+          ...reply,
         },
+
       ]);
 
-      setIsTyping(false);
-      responseTimerRef.current = null;
+    } catch {
 
-    }, 700);
-  };
+      if (
+        requestId !== requestIdRef.current
+      ) {
+        return;
+      }
 
-  // Do not display anything after dismissal.
+      setMessages((previous) => [
 
-  if (!isReady || isDismissed) {
-    return null;
+        ...previous,
+
+        {
+          id: messageIdRef.current++,
+
+          role: "bot",
+
+          text:
+            "Something went wrong while retrieving that information. Please try again or contact our team directly.",
+
+          links: [
+            {
+              label: "Contact BDI",
+              href: BDI_WHATSAPP,
+            },
+          ],
+        },
+
+      ]);
+
+    } finally {
+
+      if (
+        requestId === requestIdRef.current
+      ) {
+
+        busyRef.current = false;
+
+        setIsTyping(false);
+
+      }
+
+    }
+
+  }
+
+  // ========================================
+  // RESET CHAT
+  // ========================================
+
+  function resetChat() {
+
+    requestIdRef.current += 1;
+
+    busyRef.current = false;
+
+    topicRef.current = "general";
+
+    setMessages([welcomeMessage]);
+
+    setInput("");
+
+    setIsTyping(false);
+
+  }
+
+  function handleSubmit(
+    event: FormEvent<HTMLFormElement>
+  ) {
+
+    event.preventDefault();
+
+    void handleSend(input);
+
   }
 
   return (
+
     <>
 
-      {/* ==========================================
-          FLOATING CHAT BUTTON
-      ========================================== */}
+      {/* FLOATING CHAT BUTTON */}
 
-      <div className="fixed bottom-5 right-5 z-[9999] sm:bottom-6 sm:right-6">
+      <button
+        type="button"
+        onClick={() => setIsOpen(!isOpen)}
+        aria-label={
+          isOpen
+            ? "Close BDI Assistant"
+            : "Open BDI Assistant"
+        }
+        aria-expanded={isOpen}
+        aria-controls={
+          isOpen
+            ? "bdi-chat-assistant"
+            : undefined
+        }
+        className={`
+          fixed bottom-5 right-4 z-[9999]
+          flex h-14 w-14 items-center
+          justify-center rounded-full
+          text-white shadow-xl
+          transition-all
+          hover:scale-105
+          sm:bottom-6 sm:right-6
+          sm:h-16 sm:w-16
 
-        <button
-          type="button"
-          onClick={() => setIsOpen((prev) => !prev)}
-          aria-label={
+          ${
             isOpen
-              ? "Minimise BDI Assistant"
-              : "Open BDI Assistant"
+              ? "bg-primary-dark"
+              : "bg-primary hover:bg-primary-dark"
           }
-          aria-expanded={isOpen}
-          aria-controls="bdi-assistant-window"
-          className="relative flex h-14 w-14 items-center justify-center rounded-full bg-primary text-white shadow-lg transition-colors hover:bg-primary-dark sm:h-16 sm:w-16"
-        >
+        `}
+      >
 
-          {isOpen ? (
-            <Minus className="h-7 w-7" />
-          ) : (
-            <>
-              <MessageCircle className="h-7 w-7" />
+        {isOpen ? (
 
-              <span className="absolute right-3 top-3 h-2.5 w-2.5 rounded-full bg-accent" />
-            </>
-          )}
+          <X className="h-6 w-6" />
 
-        </button>
+        ) : (
 
-        {/* Dismiss entire floating icon */}
+          <>
 
-        {!isOpen && (
+            <MessageCircle
+              className="h-7 w-7"
+              strokeWidth={1.7}
+            />
 
-          <button
-            type="button"
-            onClick={dismissAssistant}
-            title="Dismiss assistant"
-            aria-label="Dismiss BDI Assistant for this session"
-            className="absolute -right-1 -top-2 flex h-7 w-7 items-center justify-center rounded-full border border-gray-200 bg-[#fdfbf6] text-gray-600 shadow-sm transition-colors hover:bg-gray-200 hover:text-gray-900"
-          >
-            <X className="h-4 w-4" />
-          </button>
+            <span className="absolute right-2.5 top-2.5 h-2.5 w-2.5 rounded-full bg-accent" />
+
+          </>
 
         )}
 
-      </div>
+      </button>
 
-      {/* ==========================================
-          CHAT WINDOW
-      ========================================== */}
+      {/* CHAT WINDOW */}
 
       {isOpen && (
 
         <section
-          id="bdi-assistant-window"
-          aria-label="BDI Assistant conversation"
-          className="fixed bottom-24 left-4 right-4 z-[9999] flex h-[500px] max-h-[calc(100dvh_-_7rem)] flex-col overflow-hidden rounded-xl border border-gray-200 bg-[#fdfbf6] shadow-2xl sm:left-auto sm:right-6 sm:w-[380px]"
+          id="bdi-chat-assistant"
+          role="region"
+          aria-label="BDI Website Assistant"
+          className="
+            fixed bottom-22 right-3
+            z-[9999] flex
+            w-[calc(100vw-1.5rem)]
+            max-w-[390px]
+            flex-col overflow-hidden
+            rounded-xl border border-gray-200
+            bg-[#F7F5EF] shadow-2xl
+            sm:bottom-26 sm:right-6
+          "
+          style={{
+            height:
+              "min(560px, calc(100dvh - 115px))",
+          }}
         >
 
-          {/* Chat Header */}
+          {/* HEADER */}
 
-          <div className="flex shrink-0 items-center gap-3 bg-primary-dark px-4 py-4">
+          <header className="flex shrink-0 items-center gap-3 bg-primary-dark px-4 py-4 text-white">
 
-            <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full bg-[#fdfbf6]">
+            <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full bg-white/10">
 
               <Image
                 src="https://res.cloudinary.com/drnrbfltr/image/upload/v1781946164/file_00000000917071f492d4f57a5487aa02_btpy4b.png"
-                alt="BDI Logo"
+                alt="BDI"
                 fill
                 unoptimized
-                className="object-contain p-1"
+                sizes="36px"
+                className="object-cover"
               />
 
             </div>
 
             <div className="min-w-0 flex-1">
 
-              <h4 className="text-sm font-semibold text-white">
-                BDI Assistant
-              </h4>
+              <h2 className="text-sm font-semibold">
 
-              <p className="mt-1 text-xs text-white/60">
-                Website information and support
+                BDI Assistant
+
+              </h2>
+
+              <p className="mt-1 text-[11px] text-white/65">
+
+                Automated website assistant
+
               </p>
 
             </div>
 
-            {/* Minimise */}
+            <button
+              type="button"
+              onClick={resetChat}
+              title="Start a new conversation"
+              aria-label="Reset conversation"
+              className="flex h-8 w-8 items-center justify-center rounded hover:bg-white/10"
+            >
+
+              <RotateCcw className="h-4 w-4" />
+
+            </button>
 
             <button
               type="button"
               onClick={() => setIsOpen(false)}
-              title="Minimise assistant"
-              aria-label="Minimise assistant"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+              aria-label="Close assistant"
+              className="flex h-8 w-8 items-center justify-center rounded hover:bg-white/10"
             >
-              <Minus className="h-5 w-5" />
-            </button>
 
-            {/* Dismiss Completely */}
-
-            <button
-              type="button"
-              onClick={dismissAssistant}
-              title="Dismiss assistant completely"
-              aria-label="Dismiss assistant for this session"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-white/70 transition-colors hover:bg-white/10 hover:text-white"
-            >
               <X className="h-5 w-5" />
+
             </button>
 
-          </div>
+          </header>
 
-          {/* Messages */}
+          {/* CHAT MESSAGES */}
 
           <div
-            ref={messagesContainerRef}
             role="log"
             aria-live="polite"
-            className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-[#f7f5ef] px-4 py-5"
+            className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-3 py-4 sm:px-4"
           >
 
             {messages.map((message) => (
 
               <div
                 key={message.id}
-                className={`flex gap-2.5 ${
+                className={`flex items-start gap-2 ${
                   message.role === "user"
                     ? "justify-end"
                     : "justify-start"
@@ -1050,35 +1717,45 @@ export default function AiChatBox() {
 
                 {message.role === "bot" && (
 
-                  <div className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary">
+                  <div className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-white">
 
-                    <Sparkles className="h-4 w-4 text-white" />
+                    <Sparkles className="h-3.5 w-3.5" />
 
                   </div>
 
                 )}
 
                 <div
-                  className={`max-w-[85%] break-words px-4 py-3 text-sm leading-relaxed ${
-                    message.role === "user"
-                      ? "rounded-xl rounded-br-none bg-primary text-white"
-                      : "rounded-xl rounded-bl-none border border-gray-200 bg-[#fdfbf6] text-gray-700"
-                  }`}
+                  className={`
+                    max-w-[85%] break-words
+                    rounded-xl px-3 py-3
+                    text-sm leading-relaxed
+
+                    ${
+                      message.role === "user"
+
+                        ? "rounded-br-none bg-primary text-white"
+
+                        : "rounded-bl-none border border-gray-200 bg-white text-gray-700"
+                    }
+                  `}
                 >
 
-                  <p className="whitespace-pre-wrap">
+                  <p className="whitespace-pre-line">
+
                     {message.text}
+
                   </p>
 
-                  {message.link && (
+                  {message.links &&
+                    message.links.length > 0 && (
 
-                    <Link
-                      href={message.link.href}
-                      onClick={() => setIsOpen(false)}
-                      className="mt-3 inline-block text-sm font-semibold text-primary hover:underline"
-                    >
-                      {message.link.label} →
-                    </Link>
+                    <ChatMessageLinks
+                      links={message.links}
+                      onNavigate={() =>
+                        setIsOpen(false)
+                      }
+                    />
 
                   )}
 
@@ -1088,28 +1765,73 @@ export default function AiChatBox() {
 
             ))}
 
-            {/* Typing Indicator */}
+            {/* QUICK QUESTION MENU */}
+
+            {messages.length === 1 && (
+
+              <div className="grid grid-cols-2 gap-2 pl-1">
+
+                {quickQuestions.map((item) => {
+                  const Icon = item.icon;
+
+                  return (
+
+                    <button
+                      key={item.label}
+                      type="button"
+                      onClick={() =>
+                        void handleSend(item.question)
+                      }
+                      className="flex items-center gap-2 border border-gray-200 bg-[#fdfbf6] p-3 text-left text-xs font-medium text-primary transition-colors hover:border-primary hover:bg-[#eaf0e8]"
+                    >
+
+                      <Icon className="h-4 w-4 shrink-0" />
+
+                      {item.label}
+
+                    </button>
+
+                  );
+
+                })}
+
+              </div>
+
+            )}
+
+            {/* ACTUAL LOADING STATE */}
 
             {isTyping && (
 
-              <div
-                className="flex items-center gap-3"
-                aria-label="Assistant preparing a response"
-              >
+              <div className="flex items-start gap-2">
 
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary">
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-white">
 
-                  <Sparkles className="h-4 w-4 text-white" />
+                  <Sparkles className="h-3.5 w-3.5" />
 
                 </div>
 
-                <div className="flex gap-1 rounded-xl border border-gray-200 bg-[#fdfbf6] px-4 py-3">
+                <div className="flex items-center gap-1.5 border border-gray-200 bg-white px-4 py-3">
 
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-gray-400 [animation-delay:0ms]" />
+                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary/40" />
 
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-gray-400 [animation-delay:150ms]" />
+                  <span
+                    className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary/40"
+                    style={{
+                      animationDelay: "150ms",
+                    }}
+                  />
 
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-gray-400 [animation-delay:300ms]" />
+                  <span
+                    className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary/40"
+                    style={{
+                      animationDelay: "300ms",
+                    }}
+                  />
+
+                  <span className="sr-only">
+                    Retrieving information
+                  </span>
 
                 </div>
 
@@ -1117,48 +1839,93 @@ export default function AiChatBox() {
 
             )}
 
+            <div ref={messagesEndRef} />
+
           </div>
 
-          {/* Input Area */}
+          {/* CONTACT SHORTCUTS */}
 
-          <div className="shrink-0 border-t border-gray-200 bg-[#fdfbf6] p-3 sm:p-4">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-t border-gray-200 bg-[#eaf0e8] px-3 py-2.5">
+
+            <a
+              href={BDI_WHATSAPP}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-primary hover:underline"
+            >
+
+              <MessageCircle className="h-3.5 w-3.5" />
+
+              Contact BDI
+
+            </a>
+
+            <a
+              href={BDI_WHATSAPP_CHANNEL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-primary hover:underline"
+            >
+
+              <Radio className="h-3.5 w-3.5" />
+
+              WhatsApp channel
+
+            </a>
+
+          </div>
+
+          {/* MESSAGE INPUT */}
+
+          <div className="shrink-0 border-t border-gray-200 bg-white p-3">
 
             <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                handleSend();
-              }}
+              onSubmit={handleSubmit}
               className="flex items-center gap-2"
             >
 
               <input
+                ref={inputRef}
                 type="text"
-                aria-label="Message BDI Assistant"
-                placeholder="How can we help?"
                 value={input}
+                maxLength={500}
                 onChange={(event) =>
                   setInput(event.target.value)
                 }
-                maxLength={1000}
-                className="min-w-0 flex-1 rounded-md border border-gray-300 bg-[#f7f5ef] px-3 py-3 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary/20"
+                placeholder="Ask me a question..."
+                aria-label="Message BDI Assistant"
+                autoComplete="off"
+                className="
+                  min-w-0 flex-1
+                  rounded-lg border
+                  border-gray-200
+                  bg-[#f7f5ef] px-3 py-3
+                  text-base focus:border-primary
+                  focus:outline-none
+                  sm:text-sm
+                "
               />
 
               <button
                 type="submit"
-                disabled={!input.trim() || isTyping}
+                disabled={
+                  !input.trim() || isTyping
+                }
                 aria-label="Send message"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-primary text-white transition-colors hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary text-white transition-colors hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-40"
               >
 
-                <Send className="h-5 w-5" />
+                <Send className="h-4 w-4" />
 
               </button>
 
             </form>
 
-            <p className="mt-3 text-center text-[10px] leading-relaxed text-gray-500">
-              Automated website assistant. Responses are based on
-              available website information.
+            <p className="mt-2 text-center text-[10px] leading-relaxed text-gray-500">
+
+              Automated assistance. Do not share passwords
+              or private access codes.
+
             </p>
 
           </div>
@@ -1168,5 +1935,6 @@ export default function AiChatBox() {
       )}
 
     </>
+
   );
 }

@@ -1,19 +1,25 @@
 import type { MetadataRoute } from "next";
 import { createBuildClient } from "@/lib/supabase/build";
 
-// Safely format dates for sitemap generation
+// ======================================================
+// SAFE DATE FORMATTER
+// ======================================================
+
 function safeLastModified(
   value: string | Date | null | undefined
 ): string | undefined {
   if (!value) return undefined;
 
-  const date =
-    value instanceof Date ? value : new Date(value);
+  const date = value instanceof Date ? value : new Date(value);
 
   return Number.isFinite(date.getTime())
     ? date.toISOString()
     : undefined;
 }
+
+// ======================================================
+// SITEMAP
+// ======================================================
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const supabase = createBuildClient();
@@ -27,10 +33,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     sectorsRes,
     newsRes,
     careersRes,
+    eventsRes,
   ] = await Promise.all([
     supabase
       .from("investment_sectors")
-      .select("slug"),
+      .select("slug")
+      .eq("is_published", true),
 
     supabase
       .from("news")
@@ -42,9 +50,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .select("id, created_at, application_deadline")
       .eq("is_published", true)
       .eq("review_status", "approved"),
+
+    supabase
+      .from("events")
+      .select("id, created_at")
+      .eq("review_status", "approved"),
   ]);
 
-  // Report database errors without crashing sitemap generation
+  // ======================================================
+  // DATABASE ERROR HANDLING
+  // ======================================================
 
   if (sectorsRes.error) {
     console.warn(
@@ -67,7 +82,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     );
   }
 
-  // Static website pages
+  if (eventsRes.error) {
+    console.warn(
+      "Sitemap events:",
+      eventsRes.error.message
+    );
+  }
+
+  // ======================================================
+  // STATIC PUBLIC PAGES
+  // ======================================================
 
   const staticRoutes = [
     "",
@@ -80,8 +104,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/media/news",
     "/media/gallery",
     "/careers",
+    "/events",
+    "/events/submit",
     "/innovation",
     "/contact",
+    "/advertise",
     "/privacy-policy",
     "/terms-of-use",
     "/firm/history",
@@ -93,11 +120,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPages: MetadataRoute.Sitemap =
     staticRoutes.map((route) => ({
       url: `${baseUrl}${route}`,
-      changeFrequency: route === "" ? "daily" : "weekly",
+
+      changeFrequency:
+        route === "" ||
+        route === "/events" ||
+        route === "/careers" ||
+        route === "/media/news"
+          ? "daily"
+          : "weekly",
+
       priority: route === "" ? 1 : 0.8,
     }));
 
-  // Investment sector pages
+  // ======================================================
+  // INVESTMENT SECTORS
+  // ======================================================
 
   const sectorPages: MetadataRoute.Sitemap = (
     sectorsRes.data || []
@@ -111,7 +148,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     }));
 
-  // Published news articles
+  // ======================================================
+  // PUBLISHED NEWS
+  // ======================================================
 
   const newsPages: MetadataRoute.Sitemap = (
     newsRes.data || []
@@ -126,7 +165,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
     }));
 
-  // Approved and active career opportunities
+  // ======================================================
+  // APPROVED CAREERS
+  // ======================================================
 
   const now = Date.now();
 
@@ -147,22 +188,42 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       return Number.isFinite(deadline) && deadline > now;
     })
     .map((job) => ({
-      url: `${baseUrl}/careers/${job.id}`,
+      url: `${baseUrl}/careers/${encodeURIComponent(
+        String(job.id)
+      )}`,
       lastModified: safeLastModified(job.created_at),
       changeFrequency: "daily",
       priority: 0.8,
     }));
 
-  // Combine all public pages
+  // ======================================================
+  // APPROVED EVENTS
+  // ======================================================
+
+  const eventPages: MetadataRoute.Sitemap = (
+    eventsRes.data || []
+  )
+    .filter((event) => Boolean(event.id))
+    .map((event) => ({
+      url: `${baseUrl}/events/${encodeURIComponent(
+        String(event.id)
+      )}`,
+      lastModified: safeLastModified(event.created_at),
+      changeFrequency: "daily",
+      priority: 0.8,
+    }));
+
+  // ======================================================
+  // COMBINE PUBLIC PAGES
+  // ======================================================
 
   const pages = [
     ...staticPages,
     ...sectorPages,
     ...newsPages,
     ...careerPages,
+    ...eventPages,
   ];
-
-  // Prevent duplicate URLs
 
   return Array.from(
     new Map(

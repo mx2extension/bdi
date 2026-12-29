@@ -1,10 +1,9 @@
-
-"use client";
-
 import Link from "next/link";
+import Image from "next/image";
 
 import {
   ArrowRight,
+  ArrowUpRight,
   Sprout,
   Pickaxe,
   Mountain,
@@ -15,85 +14,268 @@ import {
   Lightbulb,
   ChartNoAxesCombined,
   MapPin,
+  GraduationCap,
+  HeartPulse,
+  Laptop,
+  Truck,
+  Globe2,
+  Droplets,
+  Banknote,
+  Store,
+  Users,
 } from "lucide-react";
 
 // ======================================================
-// SECTOR TYPES
+// TYPES
 // ======================================================
 
 interface Sector {
   id: string;
   title: string;
   slug: string;
-  short_description: string;
+  short_description?: string | null;
 }
 
 // ======================================================
-// SECTOR ICONS
+// BACKGROUND IMAGE
 // ======================================================
 
-function getSectorIcon(sector: Sector) {
-  const name =
-    `${sector.slug} ${sector.title}`.toLowerCase();
+const backgroundImage =
+  "https://res.cloudinary.com/drnrbfltr/image/upload/v1783840785/file_skcq8t.jpg";
 
-  if (name.includes("agricultur")) {
-    return Sprout;
+// ======================================================
+// RESPONSIVE DESKTOP COLUMNS
+// ======================================================
+
+const desktopColumns: Record<number, string> = {
+  1: "xl:grid-cols-1",
+  2: "xl:grid-cols-2",
+  3: "xl:grid-cols-3",
+  4: "xl:grid-cols-4",
+  5: "xl:grid-cols-5",
+  6: "xl:grid-cols-6",
+};
+
+// ======================================================
+// SECTOR APPEARANCE
+// ======================================================
+
+function getSectorPresentation(sector: Sector) {
+  const name = `${sector.slug} ${sector.title}`.toLowerCase();
+
+  if (
+    name.includes("agricultur") ||
+    name.includes("livestock") ||
+    name.includes("farming") ||
+    name.includes("agribusiness")
+  ) {
+    return {
+      icon: Sprout,
+      background: "bg-[#DCE8D5]",
+      foreground: "text-[#294D29]",
+      border: "border-[#B8CBB0]",
+    };
   }
 
   if (
     name.includes("mineral") ||
-    name.includes("mining")
+    name.includes("mining") ||
+    name.includes("extractive")
   ) {
-    return Pickaxe;
+    return {
+      icon: Pickaxe,
+      background: "bg-[#E9DFCD]",
+      foreground: "text-[#705332]",
+      border: "border-[#D3C2A6]",
+    };
   }
 
   if (
     name.includes("tourism") ||
-    name.includes("hospitality")
+    name.includes("hospitality") ||
+    name.includes("culture")
   ) {
-    return Mountain;
+    return {
+      icon: Mountain,
+      background: "bg-[#DCE8E3]",
+      foreground: "text-[#27584A]",
+      border: "border-[#B8CFC5]",
+    };
   }
 
   if (
     name.includes("energy") ||
-    name.includes("power")
+    name.includes("power") ||
+    name.includes("solar")
   ) {
-    return Zap;
+    return {
+      icon: Zap,
+      background: "bg-[#F2E8C8]",
+      foreground: "text-[#795A13]",
+      border: "border-[#DDC990]",
+    };
   }
 
   if (
     name.includes("infrastructure") ||
-    name.includes("transport")
+    name.includes("construction") ||
+    name.includes("housing")
   ) {
-    return Construction;
+    return {
+      icon: Construction,
+      background: "bg-[#DDE4EA]",
+      foreground: "text-[#304F69]",
+      border: "border-[#B9CAD6]",
+    };
+  }
+
+  if (
+    name.includes("transport") ||
+    name.includes("logistics")
+  ) {
+    return {
+      icon: Truck,
+      background: "bg-[#E3E8EB]",
+      foreground: "text-[#3B5263]",
+      border: "border-[#C3CED5]",
+    };
   }
 
   if (
     name.includes("manufacturing") ||
     name.includes("industrial")
   ) {
-    return Factory;
+    return {
+      icon: Factory,
+      background: "bg-[#E1E5E8]",
+      foreground: "text-[#3D505F]",
+      border: "border-[#C4CCD2]",
+    };
+  }
+
+  if (
+    name.includes("health") ||
+    name.includes("medical")
+  ) {
+    return {
+      icon: HeartPulse,
+      background: "bg-[#EEDFDA]",
+      foreground: "text-[#813E36]",
+      border: "border-[#DCC0B9]",
+    };
+  }
+
+  if (
+    name.includes("education") ||
+    name.includes("training") ||
+    name.includes("skills")
+  ) {
+    return {
+      icon: GraduationCap,
+      background: "bg-[#E6E0ED]",
+      foreground: "text-[#554369]",
+      border: "border-[#CFC3DD]",
+    };
+  }
+
+  if (
+    name.includes("technology") ||
+    name.includes("digital") ||
+    name.includes("ict")
+  ) {
+    return {
+      icon: Laptop,
+      background: "bg-[#DFE7F1]",
+      foreground: "text-[#304F79]",
+      border: "border-[#BFCFE3]",
+    };
   }
 
   if (
     name.includes("innovation") ||
-    name.includes("technology")
+    name.includes("research")
   ) {
-    return Lightbulb;
+    return {
+      icon: Lightbulb,
+      background: "bg-[#E9E7D8]",
+      foreground: "text-[#686326]",
+      border: "border-[#D5D0AA]",
+    };
+  }
+
+  if (
+    name.includes("water") ||
+    name.includes("environment") ||
+    name.includes("sanitation")
+  ) {
+    return {
+      icon: Droplets,
+      background: "bg-[#DCEBF0]",
+      foreground: "text-[#315F73]",
+      border: "border-[#B9D5DF]",
+    };
+  }
+
+  if (
+    name.includes("finance") ||
+    name.includes("banking")
+  ) {
+    return {
+      icon: Banknote,
+      background: "bg-[#E4E9D8]",
+      foreground: "text-[#4D602F]",
+      border: "border-[#CCD5B3]",
+    };
+  }
+
+  if (
+    name.includes("trade") ||
+    name.includes("commerce") ||
+    name.includes("retail")
+  ) {
+    return {
+      icon: Store,
+      background: "bg-[#EEE3D7]",
+      foreground: "text-[#785437]",
+      border: "border-[#DAC5B0]",
+    };
+  }
+
+  if (
+    name.includes("human") ||
+    name.includes("social") ||
+    name.includes("community")
+  ) {
+    return {
+      icon: Users,
+      background: "bg-[#E4EADF]",
+      foreground: "text-[#405C39]",
+      border: "border-[#C7D1C0]",
+    };
   }
 
   if (
     name.includes("business") ||
     name.includes("enterprise")
   ) {
-    return Building2;
+    return {
+      icon: Building2,
+      background: "bg-[#DBE7DF]",
+      foreground: "text-[#315B43]",
+      border: "border-[#B9CEBE]",
+    };
   }
 
-  return ChartNoAxesCombined;
+  return {
+    icon: ChartNoAxesCombined,
+    background: "bg-[#E5EBE1]",
+    foreground: "text-[#315B43]",
+    border: "border-[#C6D2C0]",
+  };
 }
 
 // ======================================================
-// STRATEGIC ECONOMIC SECTOR TREE
+// MAIN COMPONENT
 // ======================================================
 
 export default function SectorTreeDiagram({
@@ -101,171 +283,269 @@ export default function SectorTreeDiagram({
 }: {
   sectors: Sector[];
 }) {
-  if (!sectors.length) return null;
+  if (sectors.length === 0) {
+    return null;
+  }
+
+  const showTree = sectors.length <= 6;
+
+  const columnClass =
+    desktopColumns[sectors.length] || "xl:grid-cols-4";
 
   return (
     <section
       id="economic-sectors"
-      className="bdi-sector-tree"
       aria-labelledby="bdi-sector-heading"
+      className="relative isolate overflow-hidden border-b border-[#DADFD4] bg-[#F1F3EA] py-12 sm:py-16 lg:py-20"
     >
-      <div className="tree-container">
+      {/* FADED BACKGROUND IMAGE */}
 
-        {/* SECTION INTRODUCTION */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-20"
+      >
+        <Image
+          src={backgroundImage}
+          alt=""
+          fill
+          unoptimized
+          sizes="100vw"
+          className="object-cover object-center opacity-10"
+        />
 
-        <div className="tree-heading">
-          <span className="tree-eyebrow">
-            Investment & Economic Development
-          </span>
+        <div className="absolute inset-0 bg-gradient-to-r from-[#F1F3EA] via-[#F1F3EA]/80 to-[#F1F3EA]/40" />
+      </div>
 
-          <h2 id="bdi-sector-heading">
+      {/* BACKGROUND WATERMARK */}
+
+      <Globe2
+        aria-hidden="true"
+        strokeWidth={0.5}
+        className="pointer-events-none absolute -right-24 -top-32 -z-10 h-[460px] w-[460px] text-primary/[0.04] sm:h-[600px] sm:w-[600px]"
+      />
+
+      <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-10">
+
+        {/* =============================================
+            SECTION HEADINGS
+        ============================================= */}
+
+        <div className="mx-auto mb-8 max-w-3xl text-center sm:mb-10">
+          <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-primary">
+            Investment &amp; Economic Development
+          </p>
+
+          <h2
+            id="bdi-sector-heading"
+            className="font-serif text-3xl font-semibold leading-tight tracking-tight text-primary-dark sm:text-4xl lg:text-[42px]"
+          >
             Bauchi&apos;s economic potential
           </h2>
 
-          <p>
-            Explore the strategic sectors shaping
-            economic diversification, investment,
-            enterprise and sustainable development
-            across Bauchi State.
+          <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-[#58665D] sm:text-base">
+            Explore the strategic sectors and productive
+            opportunities that can contribute to economic
+            diversification, enterprise growth, employment
+            and sustainable development across Bauchi State.
           </p>
         </div>
 
-        {/* CENTRAL BDI NODE */}
+        {/* =============================================
+            CENTRAL BDI NODE
+        ============================================= */}
 
-        <div className="tree-root-wrapper">
+        <div className="flex justify-center">
           <Link
-            href="/about/bdi"
-            className="tree-root"
+            href="/about/bdi#development-outlook"
+            className="group relative isolate flex w-full max-w-[250px] flex-col items-center justify-center overflow-hidden border border-[#D4AF37] bg-primary px-5 py-5 text-center text-white transition-colors hover:bg-primary-dark"
           >
             <ChartNoAxesCombined
-              size={26}
+              aria-hidden="true"
+              strokeWidth={0.8}
+              className="pointer-events-none absolute -bottom-6 -right-4 -z-10 h-32 w-32 text-white/5"
+            />
+
+            <ChartNoAxesCombined
+              className="mb-2 h-7 w-7 text-[#F3E5AB]"
               strokeWidth={1.5}
               aria-hidden="true"
             />
 
-            <span className="root-title">
+            <span className="font-serif text-3xl font-semibold leading-none text-white">
               BDI
             </span>
 
-            <span className="root-subtitle">
-              Economic Development
+            <span className="mt-2 text-xs font-medium text-[#E9E9D8]">
+              Economic &amp; Social Development
+            </span>
+
+            <span className="mt-3 inline-flex items-center gap-1.5 text-[10px] font-medium text-[#F3E5AB]">
+              Our development outlook
+
+              <ArrowRight className="h-3 w-3" />
             </span>
           </Link>
         </div>
 
-        {/* CENTRAL CONNECTOR */}
+        {/* =============================================
+            CENTRAL TREE CONNECTOR
+        ============================================= */}
+
+        {showTree && (
+          <div
+            aria-hidden="true"
+            className="mx-auto hidden h-7 w-px bg-[#AA9456] xl:block"
+          />
+        )}
+
+        {/* =============================================
+            DYNAMIC SECTOR GRID
+        ============================================= */}
 
         <div
-          className="tree-trunk"
-          aria-hidden="true"
-        />
-
-        {/* DYNAMIC SECTOR BRANCHES */}
-
-        <div
-          className="tree-branches"
-          style={{
-            gridTemplateColumns:
-              `repeat(${sectors.length}, minmax(0, 1fr))`,
-          }}
+          className={[
+            "mt-6 grid grid-cols-1 gap-4",
+            "sm:grid-cols-2 lg:grid-cols-3",
+            columnClass,
+            showTree ? "xl:mt-0" : "",
+          ].join(" ")}
         >
           {sectors.map((sector, index) => {
-            const Icon = getSectorIcon(sector);
+            const appearance =
+              getSectorPresentation(sector);
+
+            const Icon = appearance.icon;
 
             return (
               <div
                 key={sector.id}
-                className="tree-branch"
+                className="relative flex min-w-0 flex-col"
               >
+
                 {/* CONNECTING LINES */}
 
-                <div
-                  className="branch-connectors"
-                  aria-hidden="true"
-                >
-                  {index > 0 && (
-                    <span className="branch-left" />
-                  )}
+                {showTree && (
+                  <div
+                    aria-hidden="true"
+                    className="relative hidden h-7 w-full shrink-0 xl:block"
+                  >
+                    {index > 0 && (
+                      <span className="absolute -left-2 right-1/2 top-0 h-px bg-[#AA9456]" />
+                    )}
 
-                  {index < sectors.length - 1 && (
-                    <span className="branch-right" />
-                  )}
+                    {index < sectors.length - 1 && (
+                      <span className="absolute -right-2 left-1/2 top-0 h-px bg-[#AA9456]" />
+                    )}
 
-                  <span className="branch-vertical" />
+                    <span className="absolute bottom-0 left-1/2 top-0 w-px bg-[#AA9456]" />
 
-                  <span className="branch-point" />
-                </div>
+                    <span className="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-[#AA9456]" />
+                  </div>
+                )}
 
-                {/* SECTOR NODE */}
+                {/* SECTOR CARD */}
 
                 <Link
-                  href={`/investments/${sector.slug}`}
-                  className="sector-node"
+                  href={`/investments/${encodeURIComponent(
+                    sector.slug
+                  )}`}
+                  className={[
+                    "group relative isolate flex h-full",
+                    "min-w-0 flex-col overflow-hidden",
+                    "border p-5 sm:p-6 xl:p-5",
+                    "transition-all duration-300",
+                    "hover:shadow-md hover:border-current",
+                    "focus-visible:outline-2",
+                    "focus-visible:outline-primary",
+                    "focus-visible:outline-offset-4",
+                    appearance.background,
+                    appearance.foreground,
+                    appearance.border,
+                  ].join(" ")}
                 >
-                  <div className="sector-node-top">
-                    <div className="sector-icon">
+
+                  {/* FADED SECTOR ICON */}
+
+                  <Icon
+                    aria-hidden="true"
+                    strokeWidth={0.8}
+                    className="pointer-events-none absolute -bottom-6 -right-5 -z-10 h-36 w-36 opacity-[0.065] transition-transform duration-500 group-hover:scale-110"
+                  />
+
+                  {/* MAIN ICON */}
+
+                  <div className="mb-4 flex items-center justify-between gap-3">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-black/5 bg-white/30">
                       <Icon
-                        size={26}
-                        strokeWidth={1.5}
+                        className="h-6 w-6"
+                        strokeWidth={1.6}
                         aria-hidden="true"
                       />
                     </div>
 
-                    <span
-                      className="sector-number"
+                    <ArrowUpRight
+                      className="h-4 w-4 shrink-0 opacity-50 transition-opacity group-hover:opacity-100"
+                      strokeWidth={1.7}
                       aria-hidden="true"
-                    >
-                      {String(index + 1).padStart(
-                        2,
-                        "0"
-                      )}
-                    </span>
+                    />
                   </div>
 
-                  <h3>{sector.title}</h3>
+                  {/* SECTOR TITLE */}
+
+                  <h3 className="break-words font-serif text-xl font-semibold leading-snug xl:text-lg 2xl:text-xl">
+                    {sector.title}
+                  </h3>
+
+                  {/* SECTOR DESCRIPTION */}
 
                   {sector.short_description && (
-                    <p>
+                    <p className="mt-3 text-xs leading-relaxed text-[#414A43] sm:text-sm xl:text-xs 2xl:text-sm">
                       {sector.short_description}
                     </p>
                   )}
 
-                  <span className="sector-action">
-                    Explore sector
+                  {/* EXPLORE LINK */}
 
-                    <ArrowRight
-                      size={15}
-                      strokeWidth={1.7}
-                      aria-hidden="true"
-                    />
-                  </span>
+                  <div className="mt-auto pt-5">
+                    <span className="flex items-center justify-between gap-2 border-t border-black/10 pt-4 text-xs font-semibold">
+                      Explore sector
+
+                      <ArrowRight
+                        className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1"
+                        strokeWidth={1.7}
+                        aria-hidden="true"
+                      />
+                    </span>
+                  </div>
                 </Link>
               </div>
             );
           })}
         </div>
 
-        {/* SECTION ACTIONS */}
+        {/* =============================================
+            SECTION ACTIONS
+        ============================================= */}
 
-        <div className="tree-actions">
+        <div className="mt-8 flex flex-col justify-center gap-3 sm:mt-10 sm:flex-row">
           <Link
             href="/investments"
-            className="tree-button-primary"
+            className="inline-flex min-h-[46px] items-center justify-center gap-3 border border-primary bg-primary px-6 py-3 text-xs font-semibold text-white transition-colors hover:bg-primary-dark sm:text-sm"
           >
             Explore all investment sectors
 
             <ArrowRight
-              size={16}
+              className="h-4 w-4 shrink-0"
               aria-hidden="true"
             />
           </Link>
 
           <Link
             href="/investment-map"
-            className="tree-button-secondary"
+            className="inline-flex min-h-[46px] items-center justify-center gap-3 border border-primary/40 bg-white/40 px-6 py-3 text-xs font-semibold text-primary transition-colors hover:border-primary hover:bg-white/80 sm:text-sm"
           >
             <MapPin
-              size={16}
+              className="h-4 w-4 shrink-0"
               strokeWidth={1.7}
               aria-hidden="true"
             />
@@ -274,593 +554,6 @@ export default function SectorTreeDiagram({
           </Link>
         </div>
       </div>
-
-      {/* =================================================
-          INDEPENDENT COMPONENT STYLING
-          ================================================= */}
-
-      <style jsx>{`
-
-        .bdi-sector-tree {
-          position: relative;
-          display: block;
-          isolation: isolate;
-          width: 100%;
-          padding: 72px 0;
-          margin: 0;
-          overflow: hidden;
-          background: #092e22;
-          color: #ffffff;
-          box-sizing: border-box;
-        }
-
-        .tree-container {
-          width: 100%;
-          max-width: 1344px;
-          padding: 0 32px;
-          margin: 0 auto;
-          box-sizing: border-box;
-        }
-
-        /* ==============================================
-           SECTION HEADING
-           ============================================== */
-
-        .tree-heading {
-          width: 100%;
-          max-width: 720px;
-          margin: 0 auto 36px;
-          text-align: center;
-        }
-
-        .tree-eyebrow {
-          display: block;
-          margin: 0 0 14px;
-          color: #d4af37;
-          font-size: 10px;
-          font-weight: 600;
-          letter-spacing: 1.8px;
-          line-height: 1.5;
-          text-transform: uppercase;
-        }
-
-        .tree-heading h2 {
-          margin: 0;
-          padding: 0;
-          color: #ffffff;
-          font-family:
-            var(--font-playfair),
-            Georgia,
-            serif;
-          font-size: clamp(28px, 3vw, 40px);
-          font-weight: 600;
-          line-height: 1.2;
-          letter-spacing: -0.8px;
-        }
-
-        .tree-heading p {
-          max-width: 620px;
-          margin: 16px auto 0;
-          color: #b9cdc3;
-          font-size: 14px;
-          font-weight: 400;
-          line-height: 1.85;
-        }
-
-        /* ==============================================
-           CENTRAL BDI ROOT
-           ============================================== */
-
-        .tree-root-wrapper {
-          display: flex;
-          width: 100%;
-          justify-content: center;
-          align-items: center;
-        }
-
-        .tree-root-wrapper :global(.tree-root) {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-
-          width: 220px;
-          max-width: 220px;
-          min-width: 0;
-
-          padding: 20px 16px;
-          margin: 0 auto;
-
-          box-sizing: border-box;
-
-          background: #0f4c3a;
-          border: 1px solid #a58a32;
-          border-radius: 3px;
-
-          color: #f3e5ab;
-          text-align: center;
-          text-decoration: none;
-
-          transition:
-            background-color 180ms ease,
-            border-color 180ms ease;
-        }
-
-        .tree-root-wrapper :global(.tree-root:hover) {
-          background: #17604a;
-          border-color: #f3e5ab;
-        }
-
-        .root-title {
-          display: block;
-          margin-top: 7px;
-
-          font-family:
-            var(--font-playfair),
-            Georgia,
-            serif;
-
-          font-size: 30px;
-          font-weight: 600;
-          line-height: 1.15;
-          color: #ffffff;
-        }
-
-        .root-subtitle {
-          display: block;
-          margin-top: 6px;
-          font-size: 11px;
-          font-weight: 500;
-          color: #f3e5ab;
-          line-height: 1.5;
-        }
-
-        /* ==============================================
-           CENTRAL TRUNK
-           ============================================== */
-
-        .tree-trunk {
-          display: block;
-          width: 1px;
-          height: 32px;
-          margin: 0 auto;
-          background: #9c8437;
-        }
-
-        /* ==============================================
-           TREE BRANCHES
-           ============================================== */
-
-        .tree-branches {
-          position: relative;
-          display: grid;
-          align-items: stretch;
-          gap: 16px;
-          width: 100%;
-        }
-
-        .tree-branch {
-          position: relative;
-          display: flex;
-          flex-direction: column;
-          min-width: 0;
-        }
-
-        .branch-connectors {
-          position: relative;
-          display: block;
-          width: 100%;
-          height: 32px;
-          flex-shrink: 0;
-        }
-
-        .branch-left {
-          position: absolute;
-          top: 0;
-          left: -8px;
-          right: 50%;
-          height: 1px;
-          background: #9c8437;
-        }
-
-        .branch-right {
-          position: absolute;
-          top: 0;
-          left: 50%;
-          right: -8px;
-          height: 1px;
-          background: #9c8437;
-        }
-
-        .branch-vertical {
-          position: absolute;
-          top: 0;
-          bottom: 0;
-          left: 50%;
-          width: 1px;
-          background: #9c8437;
-          transform: translateX(-50%);
-        }
-
-        .branch-point {
-          position: absolute;
-          top: -3px;
-          left: 50%;
-          width: 7px;
-          height: 7px;
-          background: #d4af37;
-          border-radius: 50%;
-          transform: translateX(-50%);
-        }
-
-        /* ==============================================
-           SECTOR NODES
-           ============================================== */
-
-        .tree-branch :global(.sector-node) {
-          position: relative;
-
-          display: flex;
-          flex: 1;
-          flex-direction: column;
-
-          width: 100%;
-          min-width: 0;
-          min-height: 220px;
-
-          padding: 20px 17px;
-          box-sizing: border-box;
-
-          background: #123b2e;
-          border: 1px solid #315649;
-          border-radius: 3px;
-
-          text-align: left;
-          text-decoration: none;
-          color: #ffffff;
-
-          transition:
-            background-color 180ms ease,
-            border-color 180ms ease;
-        }
-
-        .tree-branch :global(.sector-node:hover) {
-          background: #174a39;
-          border-color: #d4af37;
-        }
-
-        .sector-node-top {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 10px;
-          margin-bottom: 20px;
-        }
-
-        .sector-icon {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-
-          width: 46px;
-          height: 46px;
-          flex-shrink: 0;
-
-          background: rgba(212, 175, 55, 0.09);
-          color: #e4ca78;
-          border-radius: 3px;
-        }
-
-        .sector-number {
-          font-family:
-            var(--font-playfair),
-            Georgia,
-            serif;
-
-          font-size: 30px;
-          font-weight: 500;
-          line-height: 1;
-          color: #547568;
-          user-select: none;
-        }
-
-        .sector-node h3 {
-          margin: 0;
-          padding: 0;
-
-          font-family:
-            var(--font-playfair),
-            Georgia,
-            serif;
-
-          font-size: 19px;
-          font-weight: 600;
-          line-height: 1.35;
-          color: #ffffff;
-          overflow-wrap: anywhere;
-        }
-
-        .sector-node p {
-          margin: 11px 0 0;
-          padding: 0;
-
-          font-size: 12px;
-          font-weight: 400;
-          line-height: 1.8;
-          color: #b9cdc3;
-
-          display: -webkit-box;
-          -webkit-line-clamp: 4;
-          -webkit-box-orient: vertical;
-          overflow: hidden;
-        }
-
-        .sector-action {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 8px;
-
-          margin-top: auto;
-          padding-top: 22px;
-
-          font-size: 11px;
-          font-weight: 600;
-          line-height: 1.5;
-          color: #e4ca78;
-        }
-
-        /* ==============================================
-           SECTION BUTTONS
-           ============================================== */
-
-        .tree-actions {
-          display: flex;
-          flex-wrap: wrap;
-          align-items: center;
-          justify-content: center;
-          gap: 12px;
-          margin-top: 36px;
-        }
-
-        .tree-actions :global(.tree-button-primary),
-        .tree-actions :global(.tree-button-secondary) {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: 10px;
-
-          min-height: 46px;
-          padding: 12px 20px;
-          box-sizing: border-box;
-
-          font-size: 12px;
-          font-weight: 600;
-          line-height: 1.5;
-
-          text-align: center;
-          text-decoration: none;
-          border-radius: 2px;
-
-          transition:
-            background-color 180ms ease,
-            border-color 180ms ease,
-            color 180ms ease;
-        }
-
-        .tree-actions :global(.tree-button-primary) {
-          background: #d4af37;
-          color: #092e22;
-          border: 1px solid #d4af37;
-        }
-
-        .tree-actions :global(.tree-button-primary:hover) {
-          background: #f3e5ab;
-          border-color: #f3e5ab;
-        }
-
-        .tree-actions :global(.tree-button-secondary) {
-          background: transparent;
-          color: #ffffff;
-          border: 1px solid #547568;
-        }
-
-        .tree-actions :global(.tree-button-secondary:hover) {
-          border-color: #d4af37;
-          color: #f3e5ab;
-        }
-
-        /* ==============================================
-           KEYBOARD ACCESSIBILITY
-           ============================================== */
-
-        .bdi-sector-tree :global(a:focus-visible) {
-          outline: 2px solid #f3e5ab;
-          outline-offset: 4px;
-        }
-
-        /* ==============================================
-           TABLET & MOBILE TREE
-           ============================================== */
-
-        @media (max-width: 1023px) {
-
-          .bdi-sector-tree {
-            padding: 56px 0;
-          }
-
-          .tree-container {
-            max-width: 720px;
-            padding: 0 24px;
-          }
-
-          .tree-heading {
-            margin-bottom: 28px;
-          }
-
-          .tree-branches {
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-            padding-left: 28px;
-            box-sizing: border-box;
-          }
-
-          .tree-branches::before {
-            content: "";
-            position: absolute;
-            top: 0;
-            left: 0;
-            bottom: 0;
-            width: 1px;
-            background: #9c8437;
-          }
-
-          .tree-trunk {
-            width: 50%;
-            height: 26px;
-            margin: 0;
-            background: transparent;
-            border-right: 1px solid #9c8437;
-            border-bottom: 1px solid #9c8437;
-            box-sizing: border-box;
-          }
-
-          .tree-branch {
-            position: relative;
-          }
-
-          .branch-connectors {
-            position: absolute;
-            top: 28px;
-            left: -28px;
-            width: 28px;
-            height: 1px;
-            background: #9c8437;
-          }
-
-          .branch-left,
-          .branch-right,
-          .branch-vertical {
-            display: none;
-          }
-
-          .branch-point {
-            top: -3px;
-            left: 0;
-          }
-
-          .tree-branch :global(.sector-node) {
-            min-height: 0;
-            padding: 20px;
-          }
-
-          .sector-node-top {
-            margin-bottom: 12px;
-          }
-
-          .sector-node h3 {
-            font-size: 21px;
-          }
-
-          .sector-node p {
-            font-size: 13px;
-            -webkit-line-clamp: unset;
-          }
-
-          .sector-action {
-            justify-content: flex-start;
-            gap: 10px;
-            padding-top: 16px;
-          }
-        }
-
-        /* ==============================================
-           SMALL MOBILE DEVICES
-           ============================================== */
-
-        @media (max-width: 480px) {
-
-          .bdi-sector-tree {
-            padding: 44px 0;
-          }
-
-          .tree-container {
-            padding: 0 18px;
-          }
-
-          .tree-heading h2 {
-            font-size: 29px;
-          }
-
-          .tree-heading p {
-            font-size: 13px;
-          }
-
-          .tree-eyebrow {
-            font-size: 9px;
-            letter-spacing: 1.3px;
-          }
-
-          .tree-root-wrapper :global(.tree-root) {
-            width: 190px;
-            max-width: 190px;
-            padding: 17px 12px;
-          }
-
-          .root-title {
-            font-size: 27px;
-          }
-
-          .tree-branches {
-            padding-left: 20px;
-          }
-
-          .branch-connectors {
-            left: -20px;
-            width: 20px;
-          }
-
-          .tree-branch :global(.sector-node) {
-            padding: 17px;
-          }
-
-          .sector-node h3 {
-            font-size: 19px;
-          }
-
-          .sector-icon {
-            width: 40px;
-            height: 40px;
-          }
-
-          .sector-number {
-            font-size: 25px;
-          }
-
-          .tree-actions {
-            flex-direction: column;
-            align-items: stretch;
-            margin-top: 28px;
-          }
-
-          .tree-actions :global(.tree-button-primary),
-          .tree-actions :global(.tree-button-secondary) {
-            width: 100%;
-          }
-        }
-
-        /* ==============================================
-           REDUCED MOTION
-           ============================================== */
-
-        @media (prefers-reduced-motion: reduce) {
-          .bdi-sector-tree :global(a) {
-            transition: none;
-          }
-        }
-
-      `}</style>
     </section>
   );
 }

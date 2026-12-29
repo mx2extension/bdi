@@ -28,7 +28,6 @@ import {
   Search,
   X,
   Megaphone,
-  ImageIcon,
   ExternalLink,
   CheckCircle2,
   Clock,
@@ -36,6 +35,7 @@ import {
   ChevronRight,
   ChevronLeft,
   Link2,
+  CalendarDays,
 } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/client";
@@ -62,19 +62,25 @@ type Enquiry = {
 type Campaign = {
   id: string;
   enquiry_id: string | null;
+
   title: string;
   advertiser_name: string;
+
   image_url: string | null;
   destination_url: string | null;
   alt_text: string | null;
+
   placement: string;
   format: string;
   status: string;
   is_active: boolean;
+
   starts_at: string | null;
   ends_at: string | null;
+
   priority: number | null;
   created_at: string | null;
+
   agreed_fee: string | number | null;
   fee_currency: string;
   payment_status: string;
@@ -84,17 +90,23 @@ type Campaign = {
 
 type CampaignForm = {
   enquiry_id: string;
+
   title: string;
   advertiser_name: string;
+
   image_url: string;
   destination_url: string;
   alt_text: string;
+
   placement: string;
   format: string;
+
   priority: number;
   is_active: boolean;
+
   starts_at: string;
   ends_at: string;
+
   agreed_fee: string;
   fee_currency: string;
   payment_status: string;
@@ -110,50 +122,82 @@ const PLACEMENTS = [
   {
     value: "home_leaderboard",
     label: "Homepage — Banner",
+    publicLabel: "Homepage Leaderboard",
     format: "leaderboard",
-    description: "Horizontal homepage advertisement.",
+    description:
+      "Horizontal homepage advertisement.",
   },
   {
     value: "home_in_content",
     label: "Homepage — In Content",
+    publicLabel: "Homepage In-content",
     format: "responsive",
-    description: "Between homepage content sections.",
+    description:
+      "Between homepage content sections.",
   },
   {
     value: "news_leaderboard",
     label: "News — Banner",
+    publicLabel: "News Leaderboard",
     format: "leaderboard",
-    description: "Horizontal advertisement on the news directory.",
+    description:
+      "Horizontal advertisement on the news directory.",
   },
   {
     value: "news_sidebar",
     label: "News — Sidebar",
+    publicLabel: "News Sidebar",
     format: "rectangle",
-    description: "News directory sidebar on desktop.",
+    description:
+      "News directory sidebar on desktop.",
   },
   {
     value: "article_in_content",
     label: "News Article — In Content",
+    publicLabel: "In-article Advertisement",
     format: "in_article",
-    description: "Below individual news article content.",
+    description:
+      "Below individual news article content.",
   },
   {
     value: "article_sidebar",
     label: "News Article — Sidebar",
+    publicLabel: "Article Sidebar",
     format: "vertical",
-    description: "Individual news article sidebar on desktop.",
+    description:
+      "Individual news article sidebar on desktop.",
   },
   {
     value: "opportunities_leaderboard",
     label: "Careers — Opportunities",
+    publicLabel: "Opportunities Leaderboard",
     format: "leaderboard",
-    description: "Careers directory and individual vacancy pages.",
+    description:
+      "Careers directory and individual vacancy pages.",
   },
   {
     value: "business_sidebar",
     label: "Investment — Sidebar",
+    publicLabel: "Business Directory Sidebar",
     format: "rectangle",
-    description: "Investment overview and sector pages on desktop.",
+    description:
+      "Investment overview and sector pages on desktop.",
+  },
+  {
+    value: "events_leaderboard",
+    label: "Events — Banner",
+    publicLabel: "Events Leaderboard",
+    format: "leaderboard",
+    description:
+      "Horizontal advertisement below the events calendar and on event detail pages.",
+  },
+  {
+    value: "events_sidebar",
+    label: "Events — Sidebar",
+    publicLabel: "Events Sidebar",
+    format: "rectangle",
+    description:
+      "Desktop sidebar advertising beside the events calendar and event information.",
   },
 ];
 
@@ -166,29 +210,52 @@ const FORMATS = [
 ];
 
 const PAYMENT_OPTIONS = [
-  { value: "unpaid", label: "Unpaid" },
-  { value: "partial", label: "Partially Paid" },
-  { value: "paid", label: "Fully Paid" },
-  { value: "waived", label: "Complimentary / Fee Waived" },
+  {
+    value: "unpaid",
+    label: "Unpaid",
+  },
+  {
+    value: "partial",
+    label: "Partially Paid",
+  },
+  {
+    value: "paid",
+    label: "Fully Paid",
+  },
+  {
+    value: "waived",
+    label: "Complimentary / Fee Waived",
+  },
 ];
 
-const CURRENCIES = ["NGN", "USD", "GBP", "EUR"];
+const CURRENCIES = [
+  "NGN",
+  "USD",
+  "GBP",
+  "EUR",
+];
 
 const PAGE_SIZE = 10;
 
 const EMPTY_FORM: CampaignForm = {
   enquiry_id: "",
+
   title: "",
   advertiser_name: "",
+
   image_url: "",
   destination_url: "",
   alt_text: "",
+
   placement: "home_leaderboard",
   format: "leaderboard",
+
   priority: 0,
   is_active: false,
+
   starts_at: "",
   ends_at: "",
+
   agreed_fee: "",
   fee_currency: "NGN",
   payment_status: "unpaid",
@@ -261,9 +328,11 @@ function normalizeWebsite(value: string | null) {
 function display(
   value: string | number | null | undefined
 ) {
-  return value === null ||
+  return (
+    value === null ||
     value === undefined ||
     value === ""
+  )
     ? "Not specified"
     : String(value);
 }
@@ -399,9 +468,11 @@ function parseRequestedDuration(
     ? amount * 7
     : amount;
 
-  return Number.isInteger(days) &&
+  return (
+    Number.isInteger(days) &&
     days > 0 &&
     days <= 3650
+  )
     ? String(days)
     : "";
 }
@@ -438,6 +509,7 @@ function parseRequestedBudget(
 
   return {
     amount: match[2].replaceAll(",", ""),
+
     currency:
       currencyMap[
         (match[1] || "NGN").toUpperCase()
@@ -529,10 +601,13 @@ function formFromEnquiry(
       ?.trim()
       .toLowerCase() || "";
 
+  // Match both database values and public form labels.
+
   const placement = PLACEMENTS.find(
     (item) =>
       item.value.toLowerCase() === requested ||
-      item.label.toLowerCase() === requested
+      item.label.toLowerCase() === requested ||
+      item.publicLabel.toLowerCase() === requested
   );
 
   return {
@@ -573,31 +648,61 @@ function formFromCampaign(
   campaign: Campaign
 ): CampaignForm {
   return {
-    enquiry_id: campaign.enquiry_id || "",
-    title: campaign.title || "",
-    advertiser_name: campaign.advertiser_name || "",
-    image_url: campaign.image_url || "",
-    destination_url: campaign.destination_url || "",
-    alt_text: campaign.alt_text || "",
-    placement: campaign.placement,
-    format: campaign.format || "leaderboard",
-    priority: campaign.priority ?? 0,
+    enquiry_id:
+      campaign.enquiry_id || "",
+
+    title:
+      campaign.title || "",
+
+    advertiser_name:
+      campaign.advertiser_name || "",
+
+    image_url:
+      campaign.image_url || "",
+
+    destination_url:
+      campaign.destination_url || "",
+
+    alt_text:
+      campaign.alt_text || "",
+
+    placement:
+      campaign.placement,
+
+    format:
+      campaign.format || "leaderboard",
+
+    priority:
+      campaign.priority ?? 0,
+
     is_active:
       campaign.is_active &&
       campaign.status === "active",
-    starts_at: localDateTime(campaign.starts_at),
-    ends_at: localDateTime(campaign.ends_at),
+
+    starts_at:
+      localDateTime(campaign.starts_at),
+
+    ends_at:
+      localDateTime(campaign.ends_at),
+
     agreed_fee:
       campaign.agreed_fee === null
         ? ""
         : String(campaign.agreed_fee),
-    fee_currency: campaign.fee_currency || "NGN",
-    payment_status: campaign.payment_status || "unpaid",
+
+    fee_currency:
+      campaign.fee_currency || "NGN",
+
+    payment_status:
+      campaign.payment_status || "unpaid",
+
     agreed_duration_days:
       campaign.agreed_duration_days
         ? String(campaign.agreed_duration_days)
         : "",
-    commercial_notes: campaign.commercial_notes || "",
+
+    commercial_notes:
+      campaign.commercial_notes || "",
   };
 }
 
@@ -616,12 +721,15 @@ function Modal({
   onClose: () => void;
   busy?: boolean;
 }) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const dialogRef =
+    useRef<HTMLDialogElement>(null);
 
-  const titleId = useId();
+  const titleId =
+    useId();
 
   useEffect(() => {
-    const dialog = dialogRef.current;
+    const dialog =
+      dialogRef.current;
 
     const previousOverflow =
       document.body.style.overflow;
@@ -657,16 +765,12 @@ function Modal({
       }}
       className="fixed inset-0 m-auto max-h-[90dvh] w-[94vw] max-w-3xl overflow-y-auto overscroll-contain rounded-xl border border-gray-200 bg-[#fdfbf6] p-0 text-gray-900 shadow-2xl backdrop:bg-black/50"
     >
-
       <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-gray-200 bg-[#fdfbf6] p-5 sm:px-7">
-
         <h2
           id={titleId}
           className="break-words font-serif text-xl text-primary-dark sm:text-2xl"
         >
-
           {title}
-
         </h2>
 
         <button
@@ -676,19 +780,13 @@ function Modal({
           onClick={onClose}
           className="shrink-0 rounded-md p-2 text-gray-500 hover:bg-gray-100 hover:text-primary disabled:opacity-50"
         >
-
           <X className="h-5 w-5" />
-
         </button>
-
       </div>
 
       <div className="p-5 sm:p-7">
-
         {children}
-
       </div>
-
     </dialog>
   );
 }
@@ -708,21 +806,15 @@ function Field({
 }) {
   return (
     <label className="block space-y-2 text-sm font-medium text-gray-700">
-
       <span>{label}</span>
 
       {children}
 
       {help && (
-
         <span className="block text-xs font-normal text-gray-500">
-
           {help}
-
         </span>
-
       )}
-
     </label>
   );
 }
@@ -736,7 +828,6 @@ function Information({
 }) {
   return (
     <div className="min-w-0">
-
       <p className="text-xs text-gray-500">
         {label}
       </p>
@@ -744,7 +835,6 @@ function Information({
       <div className="mt-1 break-words text-sm text-gray-800">
         {value}
       </div>
-
     </div>
   );
 }
@@ -752,11 +842,9 @@ function Information({
 function LoadingCampaigns() {
   return (
     <div className="flex min-h-[250px] items-center justify-center gap-3 text-primary">
-
       <Loader2 className="h-5 w-5 animate-spin" />
 
       Loading advertising campaigns...
-
     </div>
   );
 }
@@ -768,9 +856,7 @@ function LoadingCampaigns() {
 export default function AdminAdvertisingPage() {
   return (
     <Suspense fallback={<LoadingCampaigns />}>
-
       <AdvertisingManager />
-
     </Suspense>
   );
 }
@@ -781,7 +867,9 @@ export default function AdminAdvertisingPage() {
 
 function AdvertisingManager() {
   const router = useRouter();
-  const searchParams = useSearchParams();
+
+  const searchParams =
+    useSearchParams();
 
   const requestedEnquiry =
     searchParams.get("enquiry") || "";
@@ -789,9 +877,8 @@ function AdvertisingManager() {
   const createRequested =
     searchParams.get("create") === "1";
 
-  const [supabase] = useState(
-    () => createClient()
-  );
+  const [supabase] =
+    useState(() => createClient());
 
   const [campaigns, setCampaigns] =
     useState<Campaign[]>([]);
@@ -799,7 +886,8 @@ function AdvertisingManager() {
   const [enquiries, setEnquiries] =
     useState<Enquiry[]>([]);
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] =
+    useState(true);
 
   const [authorized, setAuthorized] =
     useState(false);
@@ -807,17 +895,23 @@ function AdvertisingManager() {
   const [busy, setBusy] =
     useState<string | null>(null);
 
-  const [error, setError] = useState("");
+  const [error, setError] =
+    useState("");
 
-  const [success, setSuccess] = useState("");
+  const [success, setSuccess] =
+    useState("");
 
-  const [search, setSearch] = useState("");
+  const [search, setSearch] =
+    useState("");
 
-  const [filter, setFilter] = useState("all");
+  const [filter, setFilter] =
+    useState("all");
 
-  const [scope, setScope] = useState("");
+  const [scope, setScope] =
+    useState("");
 
-  const [page, setPage] = useState(1);
+  const [page, setPage] =
+    useState(1);
 
   const [selectedId, setSelectedId] =
     useState<string | null>(null);
@@ -916,11 +1010,9 @@ function AdvertisingManager() {
           (enquiryResult.data || []) as Enquiry[];
 
         setCampaigns(loadedCampaigns);
-
         setEnquiries(loadedEnquiries);
 
         if (requestedEnquiry) {
-
           const enquiry =
             loadedEnquiries.find(
               (item) =>
@@ -928,14 +1020,15 @@ function AdvertisingManager() {
             );
 
           if (!enquiry) {
-            setError("The selected enquiry was not found.");
+            setError(
+              "The selected enquiry was not found."
+            );
             return;
           }
 
           setScope(enquiry.id);
 
           if (createRequested) {
-
             if (
               enquiry.review_status !== "approved"
             ) {
@@ -950,12 +1043,9 @@ function AdvertisingManager() {
             );
 
             setEditorOpen(true);
-
           }
         }
-
       } catch (err) {
-
         if (mounted) {
           setError(
             err instanceof Error
@@ -963,13 +1053,10 @@ function AdvertisingManager() {
               : "Unable to load campaigns."
           );
         }
-
       } finally {
-
         if (mounted) {
           setLoading(false);
         }
-
       }
     }
 
@@ -978,7 +1065,6 @@ function AdvertisingManager() {
     return () => {
       mounted = false;
     };
-
   }, [
     supabase,
     router,
@@ -1034,7 +1120,9 @@ function AdvertisingManager() {
       ) {
         options.push({
           value: campaign.format,
-          label: campaign.format.replaceAll("_", " "),
+
+          label:
+            campaign.format.replaceAll("_", " "),
         });
       }
     });
@@ -1058,7 +1146,8 @@ function AdvertisingManager() {
     {
       label: "Scheduled",
       count: campaigns.filter(
-        (item) => getStatus(item) === "Scheduled"
+        (item) =>
+          getStatus(item) === "Scheduled"
       ).length,
       icon: Clock,
     },
@@ -1070,10 +1159,10 @@ function AdvertisingManager() {
   ];
 
   const filteredCampaigns = useMemo(() => {
-    const query = search.trim().toLowerCase();
+    const query =
+      search.trim().toLowerCase();
 
     return campaigns.filter((campaign) => {
-
       const matchesScope =
         !scope ||
         campaign.enquiry_id === scope;
@@ -1083,6 +1172,7 @@ function AdvertisingManager() {
         campaign.advertiser_name,
         campaign.placement,
         placementLabel(campaign.placement),
+        getPlacement(campaign.placement)?.publicLabel,
       ]
         .join(" ")
         .toLowerCase()
@@ -1097,10 +1187,13 @@ function AdvertisingManager() {
         matchesSearch &&
         matchesStatus
       );
-
     });
-
-  }, [campaigns, search, filter, scope]);
+  }, [
+    campaigns,
+    search,
+    filter,
+    scope,
+  ]);
 
   const totalPages = Math.max(
     1,
@@ -1109,10 +1202,8 @@ function AdvertisingManager() {
     )
   );
 
-  const currentPage = Math.min(
-    page,
-    totalPages
-  );
+  const currentPage =
+    Math.min(page, totalPages);
 
   const visibleCampaigns =
     filteredCampaigns.slice(
@@ -1179,7 +1270,6 @@ function AdvertisingManager() {
       );
 
     if (!enquiry) {
-
       if (!editing) {
         setForm({ ...EMPTY_FORM });
       } else {
@@ -1193,21 +1283,23 @@ function AdvertisingManager() {
       formFromEnquiry(enquiry);
 
     if (editing) {
-
       setForm((previous) => ({
         ...previous,
+
         enquiry_id: enquiry.id,
+
         advertiser_name:
           previous.advertiser_name ||
           imported.advertiser_name,
+
         destination_url:
           previous.destination_url ||
           imported.destination_url,
+
         title:
           previous.title ||
           imported.title,
       }));
-
     } else {
       setForm(imported);
     }
@@ -1218,7 +1310,9 @@ function AdvertisingManager() {
   ) {
     setForm((previous) => ({
       ...previous,
+
       placement,
+
       format:
         getPlacement(placement)?.format ||
         "leaderboard",
@@ -1229,7 +1323,6 @@ function AdvertisingManager() {
     duration: string
   ) {
     setForm((previous) => {
-
       const start = duration
         ? previous.starts_at ||
           localDateTime(
@@ -1239,20 +1332,24 @@ function AdvertisingManager() {
 
       return {
         ...previous,
+
         agreed_duration_days: duration,
+
         starts_at: start,
+
         ends_at: duration
           ? calculateExpiry(start, duration)
           : previous.ends_at,
       };
-
     });
   }
 
   function changeStartDate(start: string) {
     setForm((previous) => ({
       ...previous,
+
       starts_at: start,
+
       ends_at:
         previous.agreed_duration_days
           ? calculateExpiry(
@@ -1266,7 +1363,9 @@ function AdvertisingManager() {
   function changeExpiryDate(end: string) {
     setForm((previous) => ({
       ...previous,
+
       ends_at: end,
+
       agreed_duration_days: "",
     }));
   }
@@ -1287,7 +1386,6 @@ function AdvertisingManager() {
     setBusy("save");
 
     try {
-
       if (
         !form.title.trim() ||
         !form.advertiser_name.trim()
@@ -1303,7 +1401,12 @@ function AdvertisingManager() {
         );
       }
 
-      if (!validUrl(form.image_url.trim(), true)) {
+      if (
+        !validUrl(
+          form.image_url.trim(),
+          true
+        )
+      ) {
         throw new Error(
           "Enter a valid HTTPS advertisement image URL."
         );
@@ -1319,7 +1422,8 @@ function AdvertisingManager() {
         form.enquiry_id &&
         form.enquiry_id !== editing?.enquiry_id &&
         !approvedEnquiries.some(
-          (item) => item.id === form.enquiry_id
+          (item) =>
+            item.id === form.enquiry_id
         )
       ) {
         throw new Error(
@@ -1334,7 +1438,10 @@ function AdvertisingManager() {
 
       if (
         fee !== null &&
-        (!Number.isFinite(fee) || fee < 0)
+        (
+          !Number.isFinite(fee) ||
+          fee < 0
+        )
       ) {
         throw new Error(
           "Enter a valid advertising fee."
@@ -1350,7 +1457,6 @@ function AdvertisingManager() {
           : Number(form.agreed_duration_days);
 
       if (duration !== null) {
-
         if (
           !Number.isInteger(duration) ||
           duration < 1 ||
@@ -1379,8 +1485,11 @@ function AdvertisingManager() {
         }
       }
 
-      const startsAt = databaseDate(start);
-      const endsAt = databaseDate(end);
+      const startsAt =
+        databaseDate(start);
+
+      const endsAt =
+        databaseDate(end);
 
       if (
         startsAt &&
@@ -1404,28 +1513,60 @@ function AdvertisingManager() {
       }
 
       const payload = {
-        enquiry_id: form.enquiry_id || null,
-        title: form.title.trim(),
-        advertiser_name: form.advertiser_name.trim(),
-        image_url: form.image_url.trim(),
-        destination_url: form.destination_url.trim(),
-        alt_text: form.alt_text.trim() || form.title.trim(),
-        placement: form.placement,
-        format: form.format,
+        enquiry_id:
+          form.enquiry_id || null,
+
+        title:
+          form.title.trim(),
+
+        advertiser_name:
+          form.advertiser_name.trim(),
+
+        image_url:
+          form.image_url.trim(),
+
+        destination_url:
+          form.destination_url.trim(),
+
+        alt_text:
+          form.alt_text.trim() || form.title.trim(),
+
+        placement:
+          form.placement,
+
+        format:
+          form.format,
+
         priority: Math.max(
           0,
           Math.trunc(form.priority || 0)
         ),
+
         status: form.is_active
           ? "active"
           : editing?.status || "active",
-        is_active: form.is_active,
-        starts_at: startsAt,
-        ends_at: endsAt,
-        agreed_fee: fee,
-        fee_currency: form.fee_currency,
-        payment_status: form.payment_status,
-        agreed_duration_days: duration,
+
+        is_active:
+          form.is_active,
+
+        starts_at:
+          startsAt,
+
+        ends_at:
+          endsAt,
+
+        agreed_fee:
+          fee,
+
+        fee_currency:
+          form.fee_currency,
+
+        payment_status:
+          form.payment_status,
+
+        agreed_duration_days:
+          duration,
+
         commercial_notes:
           form.commercial_notes.trim() || null,
       };
@@ -1447,7 +1588,8 @@ function AdvertisingManager() {
         throw new Error(result.error.message);
       }
 
-      const saved = result.data as Campaign;
+      const saved =
+        result.data as Campaign;
 
       setCampaigns((previous) =>
         editing
@@ -1475,19 +1617,14 @@ function AdvertisingManager() {
       setEditorOpen(false);
       setEditing(null);
       setForm({ ...EMPTY_FORM });
-
     } catch (err) {
-
       setError(
         err instanceof Error
           ? err.message
           : "Unable to save campaign."
       );
-
     } finally {
-
       setBusy(null);
-
     }
   }
 
@@ -1534,8 +1671,13 @@ function AdvertisingManager() {
     if (
       enable &&
       (
-        !validUrl(campaign.image_url || "", true) ||
-        !validUrl(campaign.destination_url || "")
+        !validUrl(
+          campaign.image_url || "",
+          true
+        ) ||
+        !validUrl(
+          campaign.destination_url || ""
+        )
       )
     ) {
       setError(
@@ -1548,7 +1690,6 @@ function AdvertisingManager() {
     setBusy(campaign.id);
 
     try {
-
       const {
         data,
         error: updateError,
@@ -1569,7 +1710,9 @@ function AdvertisingManager() {
         .single();
 
       if (updateError) {
-        throw new Error(updateError.message);
+        throw new Error(
+          updateError.message
+        );
       }
 
       setCampaigns((previous) =>
@@ -1585,19 +1728,14 @@ function AdvertisingManager() {
           ? "Advertisement activated."
           : "Advertisement paused."
       );
-
     } catch (err) {
-
       setError(
         err instanceof Error
           ? err.message
           : "Unable to update campaign."
       );
-
     } finally {
-
       setBusy(null);
-
     }
   }
 
@@ -1623,7 +1761,6 @@ function AdvertisingManager() {
     setSuccess("");
 
     try {
-
       const {
         error: deleteError,
       } = await supabase
@@ -1650,20 +1787,17 @@ function AdvertisingManager() {
         setEditing(null);
       }
 
-      setSuccess("Campaign deleted successfully.");
-
+      setSuccess(
+        "Campaign deleted successfully."
+      );
     } catch (err) {
-
       setError(
         err instanceof Error
           ? err.message
           : "Unable to delete campaign."
       );
-
     } finally {
-
       setBusy(null);
-
     }
   }
 
@@ -1678,18 +1812,14 @@ function AdvertisingManager() {
   if (!authorized) {
     return (
       <div className="rounded-md border border-red-200 bg-red-50 p-6 text-sm text-red-700">
-
         {error || "Administrator access required."}
 
         <Link
           href="/admin/login"
           className="mt-4 block font-semibold text-primary"
         >
-
           Return to admin login
-
         </Link>
-
       </div>
     );
   }
@@ -1700,38 +1830,27 @@ function AdvertisingManager() {
 
   return (
     <div className="space-y-7 pb-10">
-
       {/* HEADING */}
 
       <div className="flex flex-wrap items-center justify-between gap-4">
-
         <div>
-
           <h1 className="font-serif text-3xl text-primary-dark">
-
             Advertising Campaigns
-
           </h1>
 
           <p className="mt-2 text-sm text-gray-600">
-
             Manage advertising campaigns across BDI.
-
           </p>
-
         </div>
 
         <div className="flex flex-wrap gap-2">
-
           <Link
             href="/admin/advertising/enquiries"
             className={secondaryButton}
           >
-
             <Inbox className="h-4 w-4" />
 
             Enquiries
-
           </Link>
 
           <button
@@ -1740,109 +1859,77 @@ function AdvertisingManager() {
             onClick={() => openNew()}
             className={primaryButton}
           >
-
             <Plus className="h-4 w-4" />
 
             Create Campaign
-
           </button>
-
         </div>
-
       </div>
 
       {/* FEEDBACK */}
 
-      {error && !editorOpen && !selectedCampaign && (
-
-        <div
-          role="alert"
-          className="rounded-md bg-red-50 p-4 text-sm text-red-700"
-        >
-
-          {error}
-
-        </div>
-
-      )}
+      {error &&
+        !editorOpen &&
+        !selectedCampaign && (
+          <div
+            role="alert"
+            className="rounded-md bg-red-50 p-4 text-sm text-red-700"
+          >
+            {error}
+          </div>
+        )}
 
       {success && !selectedCampaign && (
-
         <div
           role="status"
           className="rounded-md bg-green-50 p-4 text-sm text-green-800"
         >
-
           {success}
-
         </div>
-
       )}
 
       {/* STATISTICS */}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-
         {stats.map((item) => {
-
           const Icon = item.icon;
 
           return (
-
             <div
               key={item.label}
               className="rounded-md border border-gray-200 bg-[#fdfbf6] p-4"
             >
-
               <div className="flex items-center gap-3">
-
                 <Icon className="h-5 w-5 text-primary" />
 
                 <p className="text-2xl font-semibold text-primary-dark">
-
                   {item.count}
-
                 </p>
-
               </div>
 
               <p className="mt-2 text-xs text-gray-600">
-
                 {item.label}
-
               </p>
-
             </div>
-
           );
-
         })}
-
       </div>
 
       {/* SELECTED ENQUIRY */}
 
       {scopedEnquiry && (
-
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-[#edf2ea] p-4">
-
           <p className="text-sm text-primary-dark">
-
             Campaigns for{" "}
 
             <strong>
-
               {scopedEnquiry.company_name ||
                 scopedEnquiry.full_name}
-
             </strong>
-
           </p>
 
           <div className="flex gap-4">
-
             {scopedEnquiry.review_status === "approved" && (
-
               <button
                 type="button"
                 onClick={() =>
@@ -1850,11 +1937,8 @@ function AdvertisingManager() {
                 }
                 className="text-sm font-semibold text-primary"
               >
-
                 Create Campaign
-
               </button>
-
             )}
 
             <button
@@ -1865,35 +1949,22 @@ function AdvertisingManager() {
               }}
               className="text-sm text-gray-600"
             >
-
               Show all
-
             </button>
-
           </div>
-
         </div>
-
       )}
 
-      {/* ================================================
-          COMPACT CAMPAIGN DIRECTORY
-      ================================================ */}
+      {/* COMPACT CAMPAIGN DIRECTORY */}
 
       <section className="space-y-4">
-
         <div className="flex flex-wrap items-center justify-between gap-4">
-
           <h2 className="font-serif text-2xl text-primary-dark">
-
             Advertisements
-
           </h2>
 
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-
             <div className="relative">
-
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
 
               <input
@@ -1907,7 +1978,6 @@ function AdvertisingManager() {
                 placeholder="Search campaigns..."
                 className={`${inputClass} pl-10`}
               />
-
             </div>
 
             <select
@@ -1919,7 +1989,6 @@ function AdvertisingManager() {
               }}
               className={`${inputClass} sm:w-44`}
             >
-
               <option value="all">
                 All statuses
               </option>
@@ -1943,23 +2012,17 @@ function AdvertisingManager() {
               <option value="not connected">
                 Not connected
               </option>
-
             </select>
-
           </div>
-
         </div>
 
         {visibleCampaigns.length > 0 ? (
-
           <div className="divide-y divide-gray-200 overflow-hidden rounded-lg border border-gray-200 bg-[#fdfbf6]">
-
             {visibleCampaigns.map((campaign) => {
-
-              const status = getStatus(campaign);
+              const status =
+                getStatus(campaign);
 
               return (
-
                 <button
                   key={campaign.id}
                   type="button"
@@ -1970,106 +2033,68 @@ function AdvertisingManager() {
                   }}
                   className="group flex w-full items-center gap-3 p-4 text-left transition-colors hover:bg-[#edf2ea] sm:gap-4"
                 >
-
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-
                     <Megaphone className="h-5 w-5" />
-
                   </div>
 
                   <div className="min-w-0 flex-1">
-
                     <p className="break-words text-sm font-semibold text-primary-dark sm:text-base">
-
                       {campaign.title}
-
                     </p>
 
                     <p className="mt-1 text-xs text-gray-500">
-
                       {campaign.advertiser_name}
-
                     </p>
 
                     <p className="mt-1 text-xs text-gray-500 lg:hidden">
-
                       {placementLabel(campaign.placement)}
-
                     </p>
-
                   </div>
 
                   <div className="hidden w-48 shrink-0 text-sm text-gray-600 lg:block">
-
                     {placementLabel(campaign.placement)}
-
                   </div>
 
                   <span
                     className={`shrink-0 rounded-md px-2.5 py-1 text-xs font-semibold ${statusClass(status)}`}
                   >
-
                     {status}
-
                   </span>
 
                   <ChevronRight className="h-4 w-4 shrink-0 text-gray-400 group-hover:text-primary" />
-
                 </button>
-
               );
-
             })}
-
           </div>
-
         ) : (
-
           <div className="rounded-md border border-gray-200 bg-[#fdfbf6] p-10 text-center">
-
             <p className="font-serif text-xl text-primary-dark">
-
               No matching advertisements
-
             </p>
 
             <p className="mt-2 text-sm text-gray-500">
-
               Create a campaign or change your filters.
-
             </p>
-
           </div>
-
         )}
 
         {/* PAGINATION */}
 
         {filteredCampaigns.length > 0 && (
-
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-
             <p className="text-gray-500">
-
               Showing{" "}
-
               {(currentPage - 1) * PAGE_SIZE + 1}
-
               {"–"}
-
               {Math.min(
                 currentPage * PAGE_SIZE,
                 filteredCampaigns.length
               )}
-
               {" of "}
-
               {filteredCampaigns.length}
-
             </p>
 
             <div className="flex items-center gap-2">
-
               <button
                 type="button"
                 disabled={currentPage === 1}
@@ -2079,15 +2104,11 @@ function AdvertisingManager() {
                 aria-label="Previous page"
                 className="rounded-md border border-gray-300 p-2 text-primary disabled:opacity-30"
               >
-
                 <ChevronLeft className="h-4 w-4" />
-
               </button>
 
               <span className="text-xs text-gray-600">
-
                 {currentPage} / {totalPages}
-
               </span>
 
               <button
@@ -2099,25 +2120,16 @@ function AdvertisingManager() {
                 aria-label="Next page"
                 className="rounded-md border border-gray-300 p-2 text-primary disabled:opacity-30"
               >
-
                 <ChevronRight className="h-4 w-4" />
-
               </button>
-
             </div>
-
           </div>
-
         )}
-
       </section>
 
-      {/* ================================================
-          CAMPAIGN DETAILS POPUP
-      ================================================ */}
+      {/* CAMPAIGN DETAILS POPUP */}
 
       {selectedCampaign && !editorOpen && (
-
         <Modal
           title={selectedCampaign.title}
           busy={Boolean(busy)}
@@ -2126,37 +2138,28 @@ function AdvertisingManager() {
             setError("");
           }}
         >
-
           <div className="space-y-6">
-
             {error && (
-
               <div
                 role="alert"
                 className="rounded-md bg-red-50 p-3 text-sm text-red-700"
               >
                 {error}
               </div>
-
             )}
 
             {success && (
-
               <div
                 role="status"
                 className="rounded-md bg-green-50 p-3 text-sm text-green-800"
               >
                 {success}
               </div>
-
             )}
 
             <div className="flex items-center justify-between gap-4">
-
               <p className="text-sm text-gray-600">
-
                 {selectedCampaign.advertiser_name}
-
               </p>
 
               <span
@@ -2164,11 +2167,8 @@ function AdvertisingManager() {
                   getStatus(selectedCampaign)
                 )}`}
               >
-
                 {getStatus(selectedCampaign)}
-
               </span>
-
             </div>
 
             {/* IMAGE PREVIEW ONLY INSIDE POPUP */}
@@ -2177,9 +2177,7 @@ function AdvertisingManager() {
               selectedCampaign.image_url || "",
               true
             ) && (
-
               <div className="overflow-hidden rounded-md border border-gray-200 bg-[#edf0e9]">
-
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={selectedCampaign.image_url!}
@@ -2190,13 +2188,10 @@ function AdvertisingManager() {
                   className="mx-auto max-h-[220px] w-full object-contain"
                   referrerPolicy="no-referrer"
                 />
-
               </div>
-
             )}
 
             <div className="grid grid-cols-2 gap-5 sm:grid-cols-3">
-
               <Information
                 label="Placement"
                 value={placementLabel(
@@ -2206,19 +2201,28 @@ function AdvertisingManager() {
 
               <Information
                 label="Format"
-                value={selectedCampaign.format.replaceAll("_", " ")}
+                value={
+                  selectedCampaign.format.replaceAll(
+                    "_",
+                    " "
+                  )
+                }
               />
 
               <Information
                 label="Priority"
-                value={selectedCampaign.priority ?? 0}
+                value={
+                  selectedCampaign.priority ?? 0
+                }
               />
 
               <Information
                 label="Starts"
                 value={
                   selectedCampaign.starts_at
-                    ? formatDate(selectedCampaign.starts_at)
+                    ? formatDate(
+                        selectedCampaign.starts_at
+                      )
                     : "Immediately"
                 }
               />
@@ -2227,7 +2231,9 @@ function AdvertisingManager() {
                 label="Expires"
                 value={
                   selectedCampaign.ends_at
-                    ? formatDate(selectedCampaign.ends_at)
+                    ? formatDate(
+                        selectedCampaign.ends_at
+                      )
                     : "No expiry"
                 }
               />
@@ -2260,42 +2266,51 @@ function AdvertisingManager() {
                   selectedCampaign.payment_status
                 }
               />
-
             </div>
 
             {validUrl(
               selectedCampaign.destination_url || ""
             ) && (
-
               <a
                 href={selectedCampaign.destination_url!}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline"
               >
-
                 Visit destination website
 
                 <ExternalLink className="h-4 w-4" />
-
               </a>
+            )}
 
+            {(
+              selectedCampaign.placement ===
+                "events_leaderboard" ||
+              selectedCampaign.placement ===
+                "events_sidebar"
+            ) && (
+              <Link
+                href="/events"
+                target="_blank"
+                className="flex items-center gap-2 text-sm font-semibold text-primary hover:underline"
+              >
+                <CalendarDays className="h-4 w-4" />
+
+                View events advertising page
+
+                <ExternalLink className="h-4 w-4" />
+              </Link>
             )}
 
             {detailEnquiry && (
-
               <div className="rounded-md bg-[#edf2ea] p-4">
-
                 <p className="mb-3 flex items-center gap-2 font-semibold text-primary-dark">
-
                   <Link2 className="h-4 w-4" />
 
                   Linked advertising enquiry
-
                 </p>
 
                 <div className="grid gap-4 sm:grid-cols-2">
-
                   <Information
                     label="Contact person"
                     value={detailEnquiry.full_name}
@@ -2303,12 +2318,16 @@ function AdvertisingManager() {
 
                   <Information
                     label="Email"
-                    value={display(detailEnquiry.email)}
+                    value={display(
+                      detailEnquiry.email
+                    )}
                   />
 
                   <Information
                     label="Phone"
-                    value={display(detailEnquiry.phone)}
+                    value={display(
+                      detailEnquiry.phone
+                    )}
                   />
 
                   <Information
@@ -2317,58 +2336,40 @@ function AdvertisingManager() {
                       detailEnquiry.preferred_placement
                     )}
                   />
-
                 </div>
 
                 <Link
                   href="/admin/advertising/enquiries"
                   className="mt-4 inline-block text-sm font-semibold text-primary hover:underline"
                 >
-
                   View advertising enquiries
-
                 </Link>
-
               </div>
-
             )}
 
             {selectedCampaign.commercial_notes && (
-
               <div>
-
                 <h3 className="mb-2 font-semibold text-primary-dark">
-
                   Commercial notes
-
                 </h3>
 
                 <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-gray-600">
-
                   {selectedCampaign.commercial_notes}
-
                 </p>
-
               </div>
-
             )}
 
             {!getPlacement(selectedCampaign.placement) && (
-
               <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-800">
-
                 This placement is not connected to a
                 public page. Edit the campaign to select
                 a connected placement.
-
               </p>
-
             )}
 
             {/* POPUP ACTIONS */}
 
             <div className="flex flex-wrap gap-2 border-t border-gray-200 pt-5">
-
               <button
                 type="button"
                 disabled={Boolean(busy)}
@@ -2377,18 +2378,18 @@ function AdvertisingManager() {
                 }
                 className={primaryButton}
               >
-
                 {selectedCampaign.is_active &&
-                  selectedCampaign.status === "active" ? (
-
-                    <><Pause className="h-4 w-4" /> Pause</>
-
-                  ) : (
-
-                    <><Play className="h-4 w-4" /> Activate</>
-
-                  )}
-
+                selectedCampaign.status === "active" ? (
+                  <>
+                    <Pause className="h-4 w-4" />
+                    Pause
+                  </>
+                ) : (
+                  <>
+                    <Play className="h-4 w-4" />
+                    Activate
+                  </>
+                )}
               </button>
 
               <button
@@ -2399,11 +2400,9 @@ function AdvertisingManager() {
                 }
                 className={secondaryButton}
               >
-
                 <Pencil className="h-4 w-4" />
 
                 Edit
-
               </button>
 
               <button
@@ -2414,27 +2413,18 @@ function AdvertisingManager() {
                 }
                 className="ml-auto inline-flex items-center gap-2 rounded-md border border-red-200 px-4 py-3 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
               >
-
                 <Trash2 className="h-4 w-4" />
 
                 Delete
-
               </button>
-
             </div>
-
           </div>
-
         </Modal>
-
       )}
 
-      {/* ================================================
-          CREATE / EDIT CAMPAIGN POPUP
-      ================================================ */}
+      {/* CREATE / EDIT CAMPAIGN POPUP */}
 
       {editorOpen && (
-
         <Modal
           title={
             editing
@@ -2444,43 +2434,38 @@ function AdvertisingManager() {
           busy={Boolean(busy)}
           onClose={closeEditor}
         >
-
           <form
             onSubmit={handleSubmit}
             className="space-y-6"
           >
-
             {error && (
-
               <div
                 role="alert"
                 className="rounded-md bg-red-50 p-4 text-sm text-red-700"
               >
                 {error}
               </div>
-
             )}
 
             <fieldset
               disabled={Boolean(busy)}
               className="space-y-6 disabled:opacity-70"
             >
+              {/* ADVERTISING ENQUIRY */}
 
               <Field label="Advertising enquiry">
-
                 <select
                   value={form.enquiry_id}
-                  disabled={Boolean(editing?.enquiry_id)}
+                  disabled={
+                    Boolean(editing?.enquiry_id)
+                  }
                   onChange={(e) =>
                     selectEnquiry(e.target.value)
                   }
                   className={inputClass}
                 >
-
                   <option value="">
-
                     Create campaign manually
-
                   </option>
 
                   {enquiries
@@ -2490,35 +2475,24 @@ function AdvertisingManager() {
                         item.id === form.enquiry_id
                     )
                     .map((item) => (
-
                       <option
                         key={item.id}
                         value={item.id}
                       >
-
                         {item.company_name ||
                           item.full_name}
-
                       </option>
-
                     ))}
-
                 </select>
-
               </Field>
 
               {linkedEnquiry && (
-
                 <div className="space-y-4 rounded-md bg-[#edf2ea] p-4">
-
                   <h3 className="font-semibold text-primary-dark">
-
                     Original enquiry information
-
                   </h3>
 
                   <div className="grid gap-4 sm:grid-cols-2">
-
                     {[
                       {
                         label: "Contact person",
@@ -2538,147 +2512,173 @@ function AdvertisingManager() {
                       },
                       {
                         label: "Advertising type",
-                        value: linkedEnquiry.advertising_type,
+                        value:
+                          linkedEnquiry.advertising_type,
                       },
                       {
                         label: "Requested placement",
-                        value: linkedEnquiry.preferred_placement,
+                        value:
+                          linkedEnquiry.preferred_placement,
                       },
                       {
                         label: "Estimated budget",
-                        value: linkedEnquiry.estimated_budget,
+                        value:
+                          linkedEnquiry.estimated_budget,
                       },
                       {
                         label: "Requested duration",
-                        value: linkedEnquiry.campaign_duration,
+                        value:
+                          linkedEnquiry.campaign_duration,
                       },
                     ].map((item) => (
-
                       <Information
                         key={item.label}
                         label={item.label}
                         value={display(item.value)}
                       />
-
                     ))}
-
                   </div>
 
                   {linkedEnquiry.message && (
-
                     <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-gray-600">
-
                       {linkedEnquiry.message}
-
                     </p>
-
                   )}
-
                 </div>
+              )}
 
+              {/* EVENT LISTING PROMOTION GUIDANCE */}
+
+              {linkedEnquiry?.advertising_type ===
+                "custom_campaign" && (
+                <div className="rounded-md border border-primary/15 bg-[#edf2ea] p-4">
+                  <h3 className="flex items-center gap-2 text-sm font-semibold text-primary-dark">
+                    <CalendarDays className="h-4 w-4" />
+
+                    Event promotion requests
+                  </h3>
+
+                  <p className="mt-2 text-xs leading-relaxed text-gray-600">
+                    If this enquiry is for a featured or
+                    sponsored calendar listing rather than
+                    a display advertisement, manage the
+                    event&apos;s promotion directly from
+                    Events Management.
+                  </p>
+
+                  <Link
+                    href="/admin/events"
+                    target="_blank"
+                    className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-primary hover:underline"
+                  >
+                    Open Events Management
+
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
               )}
 
               {/* CAMPAIGN DETAILS */}
 
               <div className="grid gap-4 sm:grid-cols-2">
-
                 <Field label="Campaign title *">
-
                   <input
                     required
                     value={form.title}
                     onChange={(e) =>
-                      updateField("title", e.target.value)
+                      updateField(
+                        "title",
+                        e.target.value
+                      )
                     }
                     className={inputClass}
                   />
-
                 </Field>
 
                 <Field label="Advertiser name *">
-
                   <input
                     required
                     value={form.advertiser_name}
                     onChange={(e) =>
-                      updateField("advertiser_name", e.target.value)
+                      updateField(
+                        "advertiser_name",
+                        e.target.value
+                      )
                     }
                     className={inputClass}
                   />
-
                 </Field>
-
               </div>
 
               <Field label="Destination website *">
-
                 <input
                   type="url"
                   required
                   value={form.destination_url}
                   onChange={(e) =>
-                    updateField("destination_url", e.target.value)
+                    updateField(
+                      "destination_url",
+                      e.target.value
+                    )
                   }
                   placeholder="https://example.com"
                   className={inputClass}
                 />
-
               </Field>
 
               <Field
                 label="Advertisement image URL *"
                 help="Paste the direct HTTPS URL from your image hosting service."
               >
-
                 <input
                   type="url"
                   required
                   value={form.image_url}
                   onChange={(e) =>
-                    updateField("image_url", e.target.value)
+                    updateField(
+                      "image_url",
+                      e.target.value
+                    )
                   }
                   className={inputClass}
                 />
-
               </Field>
 
               <Field label="Image description">
-
                 <input
                   value={form.alt_text}
                   onChange={(e) =>
-                    updateField("alt_text", e.target.value)
+                    updateField(
+                      "alt_text",
+                      e.target.value
+                    )
                   }
                   className={inputClass}
                 />
-
               </Field>
 
               {validUrl(form.image_url, true) && (
-
                 <div className="rounded-md border border-gray-200 bg-[#edf0e9]">
-
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={form.image_url}
-                    alt={form.alt_text || "Advertisement preview"}
+                    alt={
+                      form.alt_text ||
+                      "Advertisement preview"
+                    }
                     className="mx-auto max-h-[180px] w-full object-contain"
                     referrerPolicy="no-referrer"
                   />
-
                 </div>
-
               )}
 
               {/* PLACEMENTS */}
 
               <div className="grid gap-4 border-t border-gray-200 pt-5 sm:grid-cols-2">
-
                 <Field
                   label="Advertising placement *"
                   help={currentPlacement?.description}
                 >
-
                   <select
                     required
                     value={form.placement}
@@ -2687,78 +2687,58 @@ function AdvertisingManager() {
                     }
                     className={inputClass}
                   >
-
                     <option value="" disabled>
-
                       Select placement
-
                     </option>
 
                     {form.placement &&
                       !getPlacement(form.placement) && (
-
                         <option
                           value={form.placement}
                           disabled
                         >
-
                           {placementLabel(form.placement)}
-
                         </option>
-
                       )}
 
                     {PLACEMENTS.map((item) => (
-
                       <option
                         key={item.value}
                         value={item.value}
                       >
-
                         {item.label}
-
                       </option>
-
                     ))}
-
                   </select>
-
                 </Field>
 
                 <Field
                   label="Advertisement format"
                   help="Automatically selected based on placement."
                 >
-
                   <select
                     value={form.format}
                     onChange={(e) =>
-                      updateField("format", e.target.value)
+                      updateField(
+                        "format",
+                        e.target.value
+                      )
                     }
                     className={inputClass}
                   >
-
                     {formatOptions.map((item) => (
-
                       <option
                         key={item.value}
                         value={item.value}
                       >
-
                         {item.label}
-
                       </option>
-
                     ))}
-
                   </select>
-
                 </Field>
-
               </div>
 
               <Field label="Display priority">
-
                 <input
                   type="number"
                   min={0}
@@ -2772,21 +2752,16 @@ function AdvertisingManager() {
                   }
                   className={inputClass}
                 />
-
               </Field>
 
               {/* COMMERCIAL INFORMATION */}
 
               <h3 className="border-t border-gray-200 pt-5 font-serif text-xl text-primary-dark">
-
                 Commercial Arrangements
-
               </h3>
 
               <div className="grid gap-4 sm:grid-cols-2">
-
                 <Field label="Agreed advertising fee">
-
                   <input
                     type="number"
                     min={0}
@@ -2800,94 +2775,80 @@ function AdvertisingManager() {
                     }
                     className={inputClass}
                   />
-
                 </Field>
 
                 <Field label="Currency">
-
                   <select
                     value={form.fee_currency}
                     onChange={(e) =>
-                      updateField("fee_currency", e.target.value)
+                      updateField(
+                        "fee_currency",
+                        e.target.value
+                      )
                     }
                     className={inputClass}
                   >
-
                     {CURRENCIES.map((currency) => (
-
                       <option
                         key={currency}
                         value={currency}
                       >
-
                         {currency}
-
                       </option>
-
                     ))}
-
                   </select>
-
                 </Field>
-
               </div>
 
               <Field
                 label="Payment status"
                 help="Payment status is recorded manually."
               >
-
                 <select
                   value={form.payment_status}
                   onChange={(e) =>
-                    updateField("payment_status", e.target.value)
+                    updateField(
+                      "payment_status",
+                      e.target.value
+                    )
                   }
                   className={inputClass}
                 >
-
                   {PAYMENT_OPTIONS.map((item) => (
-
                     <option
                       key={item.value}
                       value={item.value}
                     >
-
                       {item.label}
-
                     </option>
-
                   ))}
-
                 </select>
-
               </Field>
 
               <Field label="Commercial notes">
-
                 <textarea
                   rows={4}
                   value={form.commercial_notes}
                   onChange={(e) =>
-                    updateField("commercial_notes", e.target.value)
+                    updateField(
+                      "commercial_notes",
+                      e.target.value
+                    )
                   }
                   className={`${inputClass} resize-y`}
                 />
-
               </Field>
 
               {/* SCHEDULE */}
 
               <h3 className="border-t border-gray-200 pt-5 font-serif text-xl text-primary-dark">
-
                 Campaign Schedule
-
               </h3>
 
               <Field
                 label="Agreed duration (days)"
                 help="Automatically calculates the expiry date."
               >
-
                 <input
                   type="number"
                   min={1}
@@ -2895,17 +2856,16 @@ function AdvertisingManager() {
                   step={1}
                   value={form.agreed_duration_days}
                   onChange={(e) =>
-                    changeDuration(e.target.value)
+                    changeDuration(
+                      e.target.value
+                    )
                   }
                   className={inputClass}
                 />
-
               </Field>
 
               <div className="grid gap-4 sm:grid-cols-2">
-
                 <Field label="Starting date">
-
                   <input
                     type="datetime-local"
                     value={form.starts_at}
@@ -2914,14 +2874,12 @@ function AdvertisingManager() {
                     }
                     className={inputClass}
                   />
-
                 </Field>
 
                 <Field
                   label="Expiry date"
                   help="Editing manually overrides automatic duration."
                 >
-
                   <input
                     type="datetime-local"
                     value={form.ends_at}
@@ -2930,20 +2888,16 @@ function AdvertisingManager() {
                     }
                     className={inputClass}
                   />
-
                 </Field>
-
               </div>
 
               <p className="text-xs text-gray-500">
-
                 Dates use your device&apos;s local timezone.
-                Leave expiry empty to run until manually paused.
-
+                Leave expiry empty to run until manually
+                paused.
               </p>
 
               <label className="flex items-start gap-3 rounded-md bg-[#edf2ea] p-4">
-
                 <input
                   type="checkbox"
                   checked={form.is_active}
@@ -2957,41 +2911,29 @@ function AdvertisingManager() {
                 />
 
                 <div>
-
                   <p className="font-semibold text-primary-dark">
-
                     Activate Advertisement
-
                   </p>
 
                   <p className="mt-1 text-sm text-gray-600">
-
                     Eligible to display during the selected
-                    schedule. Leave unchecked to save without
-                    publishing.
-
+                    schedule. Leave unchecked to save
+                    without publishing.
                   </p>
-
                 </div>
-
               </label>
-
             </fieldset>
 
             {/* SAVE ACTIONS */}
 
             <div className="flex flex-wrap gap-3 border-t border-gray-200 pt-5">
-
               <button
                 type="submit"
                 disabled={Boolean(busy)}
                 className={primaryButton}
               >
-
                 {busy === "save" && (
-
                   <Loader2 className="h-4 w-4 animate-spin" />
-
                 )}
 
                 {busy === "save"
@@ -2999,7 +2941,6 @@ function AdvertisingManager() {
                   : editing
                     ? "Update Campaign"
                     : "Create Campaign"}
-
               </button>
 
               <button
@@ -3008,19 +2949,12 @@ function AdvertisingManager() {
                 onClick={closeEditor}
                 className={secondaryButton}
               >
-
                 Cancel
-
               </button>
-
             </div>
-
           </form>
-
         </Modal>
-
       )}
-
     </div>
   );
 }

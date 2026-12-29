@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, type FormEvent } from "react";
@@ -51,6 +50,7 @@ const advertisingOptions = [
       "Homepage advertising",
       "News and editorial placements",
       "Business directory advertising",
+      "Events calendar advertising",
       "Responsive digital banners",
     ],
   },
@@ -87,6 +87,7 @@ const advertisingOptions = [
       "Research sponsorship",
       "Development initiatives",
       "Special publications",
+      "Featured and sponsored events",
       "Custom institutional campaigns",
     ],
   },
@@ -151,6 +152,24 @@ const placements = [
     description:
       "Advertising integrated between sections of long-form content.",
   },
+  {
+    name: "Events Leaderboard",
+    location: "Events calendar and listings",
+    dimensions: "970 × 90 px",
+    width: 970,
+    height: 90,
+    description:
+      "Horizontal brand visibility on the events calendar, event date pages and individual event listings.",
+  },
+  {
+    name: "Events Sidebar",
+    location: "Events directory and details",
+    dimensions: "336 × 280 px",
+    width: 336,
+    height: 280,
+    description:
+      "Compact desktop advertising alongside upcoming events and event information.",
+  },
 ];
 
 // ======================================================
@@ -176,7 +195,7 @@ const advertisingTypes = [
   },
   {
     value: "custom_campaign",
-    label: "Custom Advertising Campaign",
+    label: "Custom Campaign / Event Promotion",
   },
   {
     value: "other",
@@ -194,6 +213,8 @@ const placementOptions = [
   "Research Sidebar",
   "Opportunities Leaderboard",
   "Business Directory Sidebar",
+  "Events Leaderboard",
+  "Events Sidebar",
   "Pre-footer Banner",
   "Multiple Placements",
   "Not Yet Decided",
@@ -242,7 +263,8 @@ const initialForm = {
 // ======================================================
 
 export default function AdvertisePage() {
-  const [form, setForm] = useState(initialForm);
+  const [form, setForm] =
+    useState(initialForm);
 
   const [consent, setConsent] =
     useState(false);
@@ -288,7 +310,6 @@ export default function AdvertisePage() {
       setError(
         "Please acknowledge the privacy policy before submitting."
       );
-
       return;
     }
 
@@ -302,7 +323,6 @@ export default function AdvertisePage() {
       setError(
         "Please complete all required fields."
       );
-
       return;
     }
 
@@ -351,7 +371,6 @@ export default function AdvertisePage() {
       setSubmitted(true);
       setForm(initialForm);
       setConsent(false);
-
     } catch (submissionError) {
       console.error(
         "Advertising enquiry submission failed:",
@@ -361,7 +380,6 @@ export default function AdvertisePage() {
       setError(
         "We could not submit your enquiry. Please try again or contact BDI directly."
       );
-
     } finally {
       setSubmitting(false);
     }
@@ -369,14 +387,10 @@ export default function AdvertisePage() {
 
   return (
     <div className="bg-canvas text-ink">
-
-      {/* ==============================================
-          BREADCRUMBS
-          ============================================== */}
+      {/* BREADCRUMBS */}
 
       <div className="border-b border-line bg-white">
         <div className="site-container flex flex-wrap items-center gap-2 py-4 text-xs text-ink-muted">
-
           <Link
             href="/"
             className="hover:text-primary"
@@ -389,13 +403,10 @@ export default function AdvertisePage() {
           <span className="font-medium text-primary">
             Advertise with BDI
           </span>
-
         </div>
       </div>
 
-      {/* ==============================================
-          HERO
-          ============================================== */}
+      {/* HERO */}
 
       <section
         className="relative overflow-hidden text-white"
@@ -404,32 +415,25 @@ export default function AdvertisePage() {
         }}
       >
         <div className="site-container relative py-16 md:py-24">
-
           <div className="grid items-center gap-12 lg:grid-cols-[1.5fr_1fr]">
-
             <div className="max-w-3xl">
-
               <p className="mb-5 text-xs font-semibold uppercase tracking-[0.18em] text-accent">
                 Advertising & Commercial Partnerships
               </p>
 
               <h1 className="font-serif text-4xl font-semibold leading-tight md:text-5xl lg:text-6xl">
-                Connect your brand with
-                economic opportunity.
+                Connect your brand with economic opportunity.
               </h1>
 
               <p className="mt-6 max-w-2xl text-sm leading-relaxed text-white/75 md:text-base">
-                Advertise with Bauchi State
-                Development Initiative and
-                position your organisation
-                within a growing platform
-                dedicated to economic development,
-                investment, enterprise, innovation
-                and strategic opportunities.
+                Advertise with Bauchi State Development
+                Initiative and position your organisation
+                within a growing platform dedicated to
+                economic development, investment, enterprise,
+                innovation and strategic opportunities.
               </p>
 
               <div className="mt-8 flex flex-wrap gap-3">
-
                 <a
                   href="#advertising-enquiry"
                   className="inline-flex items-center justify-center gap-3 bg-accent px-6 py-4 text-sm font-semibold text-primary-dark transition hover:bg-accent-light"
@@ -445,13 +449,10 @@ export default function AdvertisePage() {
                 >
                   Explore opportunities
                 </a>
-
               </div>
-
             </div>
 
             <div className="border border-white/15 bg-white/5 p-7 md:p-9">
-
               <Globe2
                 size={36}
                 strokeWidth={1.3}
@@ -465,20 +466,18 @@ export default function AdvertisePage() {
               </h2>
 
               <p className="mt-4 text-sm leading-relaxed text-white/65">
-                A commercial platform designed
-                to connect businesses,
-                institutions and development
-                stakeholders with relevant
-                audiences.
+                A commercial platform designed to connect
+                businesses, institutions and development
+                stakeholders with relevant audiences.
               </p>
 
               <div className="mt-7 space-y-4">
-
                 {[
                   "Businesses and entrepreneurs",
                   "Investors and institutions",
                   "Development stakeholders",
                   "Professionals and opportunity seekers",
+                  "Event organisers and attendees",
                 ].map((item) => (
                   <div
                     key={item}
@@ -492,24 +491,16 @@ export default function AdvertisePage() {
                     {item}
                   </div>
                 ))}
-
               </div>
-
             </div>
-
           </div>
-
         </div>
       </section>
 
-      {/* ==============================================
-          COMMERCIAL VALUE
-          ============================================== */}
+      {/* COMMERCIAL VALUE */}
 
       <section className="border-b border-line bg-white">
-
         <div className="site-container grid divide-y divide-line md:grid-cols-3 md:divide-x md:divide-y-0">
-
           {[
             {
               icon: Globe2,
@@ -537,7 +528,6 @@ export default function AdvertisePage() {
                 key={item.title}
                 className="flex items-start gap-4 px-5 py-7 md:px-8"
               >
-
                 <Icon
                   size={26}
                   strokeWidth={1.5}
@@ -553,50 +543,37 @@ export default function AdvertisePage() {
                     {item.description}
                   </p>
                 </div>
-
               </div>
             );
           })}
-
         </div>
-
       </section>
 
-      {/* ==============================================
-          ADVERTISING OPTIONS
-          ============================================== */}
+      {/* ADVERTISING OPTIONS */}
 
       <section
         id="advertising-options"
         className="section-space scroll-mt-48"
       >
-
         <div className="site-container">
-
           <div className="mb-10 max-w-3xl">
-
             <p className="eyebrow">
               Commercial Opportunities
             </p>
 
             <h2 className="section-heading mt-3">
-              Advertising solutions for
-              different objectives.
+              Advertising solutions for different objectives.
             </h2>
 
             <p className="mt-4 text-sm leading-relaxed text-ink-secondary">
-              Whether you are promoting a
-              local enterprise, introducing
-              a new service or developing
-              institutional visibility,
-              BDI offers flexible commercial
-              partnership opportunities.
+              Whether you are promoting a local enterprise,
+              introducing a new service or developing
+              institutional visibility, BDI offers flexible
+              commercial partnership opportunities.
             </p>
-
           </div>
 
           <div className="grid gap-5 md:grid-cols-2">
-
             {advertisingOptions.map((option) => {
               const Icon = option.icon;
 
@@ -605,14 +582,11 @@ export default function AdvertisePage() {
                   key={option.title}
                   className="border border-line bg-white p-7 md:p-9"
                 >
-
                   <div className="mb-6 flex h-12 w-12 items-center justify-center bg-primary-soft text-primary">
-
                     <Icon
                       size={25}
                       strokeWidth={1.5}
                     />
-
                   </div>
 
                   <h3 className="font-serif text-2xl font-semibold text-ink">
@@ -624,25 +598,19 @@ export default function AdvertisePage() {
                   </p>
 
                   <ul className="mt-6 space-y-3">
+                    {option.features.map((feature) => (
+                      <li
+                        key={feature}
+                        className="flex items-center gap-3 text-sm text-ink-secondary"
+                      >
+                        <CheckCircle2
+                          size={15}
+                          className="shrink-0 text-primary"
+                        />
 
-                    {option.features.map(
-                      (feature) => (
-                        <li
-                          key={feature}
-                          className="flex items-center gap-3 text-sm text-ink-secondary"
-                        >
-
-                          <CheckCircle2
-                            size={15}
-                            className="shrink-0 text-primary"
-                          />
-
-                          {feature}
-
-                        </li>
-                      )
-                    )}
-
+                        {feature}
+                      </li>
+                    ))}
                   </ul>
 
                   <a
@@ -653,27 +621,18 @@ export default function AdvertisePage() {
 
                     <ArrowUpRight size={15} />
                   </a>
-
                 </article>
               );
             })}
-
           </div>
-
         </div>
-
       </section>
 
-      {/* ==============================================
-          ADVERTISING PLACEMENTS
-          ============================================== */}
+      {/* ADVERTISING PLACEMENTS */}
 
       <section className="section-space border-y border-line bg-white">
-
         <div className="site-container">
-
           <div className="mb-10 max-w-3xl">
-
             <p className="eyebrow">
               Digital Advertising Inventory
             </p>
@@ -683,26 +642,19 @@ export default function AdvertisePage() {
             </h2>
 
             <p className="mt-4 text-sm leading-relaxed text-ink-secondary">
-              Explore our planned advertising
-              formats. Placement availability
-              is confirmed during campaign
-              discussions.
+              Explore our planned advertising formats.
+              Placement availability is confirmed during
+              campaign discussions.
             </p>
-
           </div>
 
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-
             {placements.map((placement) => (
               <article
                 key={placement.name}
                 className="overflow-hidden border border-line"
               >
-
-                {/* ADVERTISING FORMAT PREVIEW */}
-
                 <div className="flex h-48 items-center justify-center bg-surface-muted p-6">
-
                   <div
                     className="flex items-center justify-center border border-dashed border-primary/40 bg-primary-soft"
                     style={{
@@ -710,8 +662,7 @@ export default function AdvertisePage() {
                         `${placement.width} / ${placement.height}`,
 
                       width:
-                        placement.height >
-                        placement.width
+                        placement.height > placement.width
                           ? "70px"
                           : "100%",
 
@@ -719,9 +670,7 @@ export default function AdvertisePage() {
                       maxHeight: "145px",
                     }}
                   >
-
                     <div className="px-2 text-center">
-
                       <span className="block text-[9px] font-medium uppercase tracking-wider text-primary">
                         Advertisement
                       </span>
@@ -729,15 +678,11 @@ export default function AdvertisePage() {
                       <span className="mt-1 block text-xs font-semibold text-primary">
                         {placement.dimensions}
                       </span>
-
                     </div>
-
                   </div>
-
                 </div>
 
                 <div className="p-6">
-
                   <span className="text-[10px] font-semibold uppercase tracking-wider text-primary">
                     {placement.location}
                   </span>
@@ -749,35 +694,74 @@ export default function AdvertisePage() {
                   <p className="mt-3 text-xs leading-relaxed text-ink-muted">
                     {placement.description}
                   </p>
-
                 </div>
-
               </article>
             ))}
-
           </div>
 
           <p className="mt-6 text-xs leading-relaxed text-ink-muted">
             Dimensions are recommended creative
-            specifications. Actual display sizes
-            may vary depending on the device,
-            placement and responsive layout.
+            specifications. Actual display sizes may
+            vary depending on the device, placement
+            and responsive layout.
           </p>
 
-        </div>
+          {/* EVENT PROMOTION */}
 
+          <div className="mt-8 flex flex-col justify-between gap-5 border border-line bg-primary-soft p-6 sm:flex-row sm:items-center">
+            <div className="max-w-2xl">
+              <h3 className="font-serif text-xl font-semibold text-primary-dark">
+                Featured and Sponsored Events
+              </h3>
+
+              <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
+                Give your conference, exhibition, training
+                programme or community event greater
+                visibility on the BDI events calendar.
+                Select Custom Campaign / Event Promotion
+                when submitting your advertising enquiry.
+              </p>
+
+              <p className="mt-2 text-xs text-ink-muted">
+                Include the event title and submission
+                reference, if available, in your message.
+              </p>
+            </div>
+
+            <div className="flex shrink-0 flex-col gap-3">
+              <a
+                href="#advertising-enquiry"
+                onClick={() =>
+                  updateField(
+                    "advertising_type",
+                    "custom_campaign"
+                  )
+                }
+                className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline"
+              >
+                Promote an Event
+
+                <ArrowUpRight size={15} />
+              </a>
+
+              <Link
+                href="/events"
+                className="inline-flex items-center gap-2 text-sm text-primary hover:underline"
+              >
+                View Events Calendar
+
+                <ArrowRight size={15} />
+              </Link>
+            </div>
+          </div>
+        </div>
       </section>
 
-      {/* ==============================================
-          CAMPAIGN PROCESS
-          ============================================== */}
+      {/* CAMPAIGN PROCESS */}
 
       <section className="section-space">
-
         <div className="site-container">
-
           <div className="mb-10">
-
             <p className="eyebrow">
               Working With BDI
             </p>
@@ -785,11 +769,9 @@ export default function AdvertisePage() {
             <h2 className="section-heading mt-3">
               How advertising works
             </h2>
-
           </div>
 
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-
             {[
               {
                 number: "01",
@@ -820,7 +802,6 @@ export default function AdvertisePage() {
                 key={step.number}
                 className="border border-line bg-white p-6"
               >
-
                 <span className="font-serif text-4xl text-primary/35">
                   {step.number}
                 </span>
@@ -832,19 +813,13 @@ export default function AdvertisePage() {
                 <p className="mt-3 text-sm leading-relaxed text-ink-muted">
                   {step.description}
                 </p>
-
               </div>
             ))}
-
           </div>
-
         </div>
-
       </section>
 
-      {/* ==============================================
-          EDITORIAL INTEGRITY
-          ============================================== */}
+      {/* EDITORIAL INTEGRITY */}
 
       <section
         className="text-white"
@@ -852,13 +827,9 @@ export default function AdvertisePage() {
           backgroundColor: "#0F4C3A",
         }}
       >
-
         <div className="site-container py-12 md:py-16">
-
           <div className="grid items-start gap-8 lg:grid-cols-[1fr_1.5fr]">
-
             <div>
-
               <ShieldCheck
                 size={35}
                 strokeWidth={1.4}
@@ -866,88 +837,70 @@ export default function AdvertisePage() {
               />
 
               <h2 className="font-serif text-3xl font-semibold">
-                Commercial partnerships.
-                Independent editorial standards.
+                Commercial partnerships. Independent
+                editorial standards.
               </h2>
-
             </div>
 
             <div className="space-y-4 text-sm leading-relaxed text-white/80">
-
               <p>
-                BDI is committed to maintaining
-                a clear distinction between
-                advertising, sponsored
-                publications and independent
-                editorial content.
+                BDI is committed to maintaining a clear
+                distinction between advertising, sponsored
+                publications and independent editorial
+                content.
               </p>
 
               <p>
-                Advertising arrangements do not
-                constitute institutional
-                endorsement, government approval
-                or preferential editorial coverage.
+                Advertising arrangements do not constitute
+                institutional endorsement, government
+                approval or preferential editorial
+                coverage.
               </p>
 
               <p>
-                All advertising materials are
-                subject to review, applicable
-                legal requirements and BDI's
-                commercial and editorial standards.
-                We reserve the right to decline
+                All advertising materials are subject
+                to review, applicable legal requirements
+                and BDI&apos;s commercial and editorial
+                standards. We reserve the right to decline
                 unsuitable advertising materials.
               </p>
-
             </div>
-
           </div>
-
         </div>
-
       </section>
 
-      {/* ==============================================
-          ADVERTISING ENQUIRY
-          ============================================== */}
+      {/* ADVERTISING ENQUIRY */}
 
       <section
         id="advertising-enquiry"
         className="section-space scroll-mt-48"
       >
-
         <div className="site-container">
-
           <div className="grid items-start gap-10 lg:grid-cols-[1fr_1.7fr]">
-
             {/* FORM INTRODUCTION */}
 
             <div>
-
               <p className="eyebrow">
                 Commercial Enquiries
               </p>
 
               <h2 className="section-heading mt-3">
-                Let us discuss your
-                advertising objectives.
+                Let us discuss your advertising objectives.
               </h2>
 
               <p className="mt-5 text-sm leading-relaxed text-ink-secondary">
-                Complete the enquiry form
-                with information about your
-                organisation and proposed
+                Complete the enquiry form with information
+                about your organisation and proposed
                 campaign.
               </p>
 
               <p className="mt-4 text-sm leading-relaxed text-ink-secondary">
-                Advertising rates are determined
-                according to placement, campaign
-                duration, format and commercial
-                requirements.
+                Advertising rates are determined according
+                to placement, campaign duration, format
+                and commercial requirements.
               </p>
 
               <div className="mt-8 border border-line bg-white p-6">
-
                 <Building2
                   size={25}
                   strokeWidth={1.5}
@@ -959,10 +912,9 @@ export default function AdvertisePage() {
                 </h3>
 
                 <p className="mt-3 text-sm leading-relaxed text-ink-muted">
-                  For broader development
-                  partnerships and institutional
-                  collaborations, contact
-                  BDI directly.
+                  For broader development partnerships
+                  and institutional collaborations,
+                  contact BDI directly.
                 </p>
 
                 <Link
@@ -973,29 +925,22 @@ export default function AdvertisePage() {
 
                   <ArrowRight size={15} />
                 </Link>
-
               </div>
-
             </div>
 
             {/* FORM CONTAINER */}
 
             <div className="border border-line bg-white p-6 md:p-9">
-
               {submitted ? (
-
                 <div
                   role="status"
                   className="py-12 text-center"
                 >
-
                   <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center bg-primary-soft text-primary">
-
                     <CheckCircle2
                       size={34}
                       strokeWidth={1.5}
                     />
-
                   </div>
 
                   <h3 className="font-serif text-3xl font-semibold text-ink">
@@ -1003,10 +948,9 @@ export default function AdvertisePage() {
                   </h3>
 
                   <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-ink-secondary">
-                    Thank you for your interest
-                    in advertising with BDI.
-                    Your enquiry has been
-                    submitted successfully
+                    Thank you for your interest in
+                    advertising with BDI. Your enquiry
+                    has been submitted successfully
                     for review.
                   </p>
 
@@ -1019,18 +963,13 @@ export default function AdvertisePage() {
                   >
                     Submit another enquiry
                   </button>
-
                 </div>
-
               ) : (
-
                 <form
                   onSubmit={handleSubmit}
                   className="space-y-6"
                 >
-
                   <div>
-
                     <h3 className="font-serif text-2xl font-semibold text-ink">
                       Advertising enquiry form
                     </h3>
@@ -1038,7 +977,6 @@ export default function AdvertisePage() {
                     <p className="mt-2 text-xs text-ink-muted">
                       Fields marked with * are required.
                     </p>
-
                   </div>
 
                   {/* HONEYPOT */}
@@ -1057,9 +995,7 @@ export default function AdvertisePage() {
                       name="company_fax"
                       value={honeypot}
                       onChange={(event) =>
-                        setHoneypot(
-                          event.target.value
-                        )
+                        setHoneypot(event.target.value)
                       }
                     />
                   </div>
@@ -1067,9 +1003,7 @@ export default function AdvertisePage() {
                   {/* CONTACT DETAILS */}
 
                   <div className="grid gap-5 sm:grid-cols-2">
-
                     <div>
-
                       <label
                         htmlFor="full_name"
                         className="form-label"
@@ -1093,11 +1027,9 @@ export default function AdvertisePage() {
                           )
                         }
                       />
-
                     </div>
 
                     <div>
-
                       <label
                         htmlFor="company_name"
                         className="form-label"
@@ -1121,11 +1053,9 @@ export default function AdvertisePage() {
                           )
                         }
                       />
-
                     </div>
 
                     <div>
-
                       <label
                         htmlFor="email"
                         className="form-label"
@@ -1149,11 +1079,9 @@ export default function AdvertisePage() {
                           )
                         }
                       />
-
                     </div>
 
                     <div>
-
                       <label
                         htmlFor="phone"
                         className="form-label"
@@ -1176,15 +1104,12 @@ export default function AdvertisePage() {
                           )
                         }
                       />
-
                     </div>
-
                   </div>
 
                   {/* WEBSITE */}
 
                   <div>
-
                     <label
                       htmlFor="website"
                       className="form-label"
@@ -1207,15 +1132,12 @@ export default function AdvertisePage() {
                         )
                       }
                     />
-
                   </div>
 
                   {/* CAMPAIGN DETAILS */}
 
                   <div className="grid gap-5 sm:grid-cols-2">
-
                     <div>
-
                       <label
                         htmlFor="advertising_type"
                         className="form-label"
@@ -1235,28 +1157,22 @@ export default function AdvertisePage() {
                           )
                         }
                       >
-
                         <option value="">
                           Select advertising type
                         </option>
 
-                        {advertisingTypes.map(
-                          (option) => (
-                            <option
-                              key={option.value}
-                              value={option.value}
-                            >
-                              {option.label}
-                            </option>
-                          )
-                        )}
-
+                        {advertisingTypes.map((option) => (
+                          <option
+                            key={option.value}
+                            value={option.value}
+                          >
+                            {option.label}
+                          </option>
+                        ))}
                       </select>
-
                     </div>
 
                     <div>
-
                       <label
                         htmlFor="preferred_placement"
                         className="form-label"
@@ -1275,28 +1191,22 @@ export default function AdvertisePage() {
                           )
                         }
                       >
-
                         <option value="">
                           Select placement
                         </option>
 
-                        {placementOptions.map(
-                          (option) => (
-                            <option
-                              key={option}
-                              value={option}
-                            >
-                              {option}
-                            </option>
-                          )
-                        )}
-
+                        {placementOptions.map((option) => (
+                          <option
+                            key={option}
+                            value={option}
+                          >
+                            {option}
+                          </option>
+                        ))}
                       </select>
-
                     </div>
 
                     <div>
-
                       <label
                         htmlFor="estimated_budget"
                         className="form-label"
@@ -1315,28 +1225,22 @@ export default function AdvertisePage() {
                           )
                         }
                       >
-
                         <option value="">
                           Select estimated budget
                         </option>
 
-                        {budgetOptions.map(
-                          (option) => (
-                            <option
-                              key={option}
-                              value={option}
-                            >
-                              {option}
-                            </option>
-                          )
-                        )}
-
+                        {budgetOptions.map((option) => (
+                          <option
+                            key={option}
+                            value={option}
+                          >
+                            {option}
+                          </option>
+                        ))}
                       </select>
-
                     </div>
 
                     <div>
-
                       <label
                         htmlFor="campaign_duration"
                         className="form-label"
@@ -1355,32 +1259,37 @@ export default function AdvertisePage() {
                           )
                         }
                       >
-
                         <option value="">
                           Select duration
                         </option>
 
-                        {durationOptions.map(
-                          (option) => (
-                            <option
-                              key={option}
-                              value={option}
-                            >
-                              {option}
-                            </option>
-                          )
-                        )}
-
+                        {durationOptions.map((option) => (
+                          <option
+                            key={option}
+                            value={option}
+                          >
+                            {option}
+                          </option>
+                        ))}
                       </select>
-
                     </div>
-
                   </div>
+
+                  {form.advertising_type ===
+                    "custom_campaign" && (
+                    <div className="border border-line bg-primary-soft p-4 text-xs leading-relaxed text-ink-secondary">
+                      For featured or sponsored event listings,
+                      include your event title, planned date
+                      and event submission reference, if
+                      available. You do not need to select a
+                      banner placement unless you also want
+                      a display advertisement.
+                    </div>
+                  )}
 
                   {/* MESSAGE */}
 
                   <div>
-
                     <label
                       htmlFor="message"
                       className="form-label"
@@ -1408,21 +1317,17 @@ export default function AdvertisePage() {
                     <p className="mt-2 text-right text-[10px] text-ink-muted">
                       {form.message.length}/5000
                     </p>
-
                   </div>
 
                   {/* PRIVACY */}
 
                   <label className="flex cursor-pointer items-start gap-3">
-
                     <input
                       type="checkbox"
                       required
                       checked={consent}
                       onChange={(event) =>
-                        setConsent(
-                          event.target.checked
-                        )
+                        setConsent(event.target.checked)
                       }
                       className="mt-1 h-4 w-4 shrink-0 accent-primary"
                     />
@@ -1439,32 +1344,26 @@ export default function AdvertisePage() {
                         Privacy Policy
                       </Link>
 
-                      {" "}and agree that BDI may
-                      use the information provided
-                      to respond to this advertising
-                      enquiry.
+                      {" "}and agree that BDI may use
+                      the information provided to respond
+                      to this advertising enquiry.
                     </span>
-
                   </label>
 
                   {/* ERROR */}
 
                   {error && (
-
                     <div
                       role="alert"
                       className="flex items-start gap-3 border border-red-200 bg-red-50 p-4 text-sm text-red-700"
                     >
-
                       <AlertCircle
                         size={18}
                         className="shrink-0"
                       />
 
                       {error}
-
                     </div>
-
                   )}
 
                   {/* SUBMIT */}
@@ -1474,9 +1373,7 @@ export default function AdvertisePage() {
                     disabled={submitting}
                     className="flex w-full items-center justify-center gap-3 bg-primary px-6 py-4 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-60"
                   >
-
                     {submitting ? (
-
                       <>
                         <Loader2
                           size={18}
@@ -1485,59 +1382,41 @@ export default function AdvertisePage() {
 
                         Submitting enquiry...
                       </>
-
                     ) : (
-
                       <>
                         Submit advertising enquiry
 
                         <ArrowRight size={17} />
                       </>
-
                     )}
-
                   </button>
 
                   <p className="text-center text-[11px] leading-relaxed text-ink-muted">
-                    Submitting an enquiry does not
-                    constitute a binding advertising
-                    agreement or payment obligation.
+                    Submitting an enquiry does not constitute
+                    a binding advertising agreement or
+                    payment obligation.
                   </p>
-
                 </form>
-
               )}
-
             </div>
-
           </div>
-
         </div>
-
       </section>
 
-      {/* ==============================================
-          BOTTOM NOTICE
-          ============================================== */}
+      {/* BOTTOM NOTICE */}
 
       <section className="border-t border-line bg-white">
-
         <div className="site-container py-7">
-
           <p className="text-xs leading-relaxed text-ink-muted">
-            Bauchi State Development Initiative
-            (BDI) operates as an independent
-            development initiative. Advertising
-            and commercial partnerships do not
-            imply endorsement by the Bauchi
-            State Government or any other
-            public institution.
+            Bauchi State Development Initiative (BDI)
+            operates as an independent development
+            initiative. Advertising and commercial
+            partnerships do not imply endorsement by the
+            Bauchi State Government or any other public
+            institution.
           </p>
-
         </div>
-
       </section>
-
     </div>
   );
 }

@@ -37,6 +37,8 @@ export type AdPlacement =
   | "research_sidebar"
   | "opportunities_leaderboard"
   | "business_sidebar"
+  | "events_leaderboard"
+  | "events_sidebar"
   | "footer_banner";
 
 export type AdFormat =
@@ -56,10 +58,10 @@ export interface DirectAdvertisement {
   destination_url: string;
 
   alt_text?: string | null;
-
   is_active?: boolean;
 
   format?: AdFormat;
+
   starts_at?: string | null;
   ends_at?: string | null;
 }
@@ -70,10 +72,7 @@ interface AdSlotProps {
   format?: AdFormat;
   slotId?: string;
 
-  // Single campaign compatibility.
   directAd?: DirectAdvertisement | null;
-
-  // Multiple campaigns for rotation.
   directAds?: DirectAdvertisement[];
 
   enabled?: boolean;
@@ -91,8 +90,6 @@ interface RenderProps {
 // =====================================================
 // ADVERTISEMENT TIMING
 // =====================================================
-
-// 8000 milliseconds = 8 seconds.
 
 const ROTATION_INTERVAL = 8000;
 
@@ -259,7 +256,6 @@ function AdContainer({
         maxWidth: dimensions.maxWidth,
       }}
     >
-
       {children}
 
       <style jsx>{`
@@ -283,7 +279,6 @@ function AdContainer({
           }
         }
       `}</style>
-
     </aside>
   );
 }
@@ -332,11 +327,7 @@ function DirectCreative({
         focus-visible:outline-2
         focus-visible:outline-primary
 
-        ${
-          rotating
-            ? "h-full"
-            : ""
-        }
+        ${rotating ? "h-full" : ""}
 
         ${
           compactCreative
@@ -351,7 +342,6 @@ function DirectCreative({
         }
       `}
     >
-
       {/* CONTROLLED ADVERTISEMENT IMAGE */}
 
       <Image
@@ -363,13 +353,11 @@ function DirectCreative({
         width={dimensions.width}
         height={dimensions.height}
         unoptimized
-
         loading={
           rotating
             ? "eager"
             : "lazy"
         }
-
         onLoad={(event) => {
           const image =
             event.currentTarget;
@@ -378,13 +366,9 @@ function DirectCreative({
             image.naturalWidth > 0 &&
             image.naturalHeight > 0
           ) {
-
             const ratio =
               image.naturalWidth /
               image.naturalHeight;
-
-            // A square or portrait creative becomes
-            // a compact sponsored card on desktop.
 
             setCompactCreative(
               isHorizontalFormat(format) &&
@@ -392,9 +376,7 @@ function DirectCreative({
             );
           }
         }}
-
         onError={onImageError}
-
         className={`
           block
           max-w-full
@@ -414,7 +396,6 @@ function DirectCreative({
               : ""
           }
         `}
-
         style={{
           display: "block",
           width: "auto",
@@ -426,40 +407,27 @@ function DirectCreative({
       {/* COMPACT SPONSORED CARD */}
 
       {compactCreative && (
-
         <div className="hidden min-w-0 flex-1 py-2 lg:block">
-
           {advertisement.advertiser_name && (
-
             <p className="mb-1 text-xs font-medium text-[#66736d]">
-
               {advertisement.advertiser_name}
-
             </p>
-
           )}
 
           <h3 className="line-clamp-2 font-serif text-xl font-semibold leading-snug text-primary-dark">
-
             {advertisement.title}
-
           </h3>
 
           <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-primary">
-
             Visit website
 
             <ArrowUpRight
               className="h-4 w-4"
               strokeWidth={1.7}
             />
-
           </span>
-
         </div>
-
       )}
-
     </a>
   );
 }
@@ -513,10 +481,6 @@ function DirectAdCarousel({
   const [now, setNow] =
     useState<number | null>(null);
 
-  // Dismiss the entire placement for this
-  // browser tab rather than replacing a closed
-  // advertisement immediately with another one.
-
   const storageKey =
     `bdi-ad-placement-dismissed:${placement}`;
 
@@ -539,7 +503,6 @@ function DirectAdCarousel({
   // ===================================================
 
   useEffect(() => {
-
     setNow(Date.now());
 
     if (
@@ -550,9 +513,6 @@ function DirectAdCarousel({
       return;
     }
 
-    // Local clock check only.
-    // No additional Supabase requests.
-
     const timer = window.setInterval(
       () => setNow(Date.now()),
       10000
@@ -561,7 +521,6 @@ function DirectAdCarousel({
     return () => {
       window.clearInterval(timer);
     };
-
   }, [advertisements]);
 
   // ===================================================
@@ -569,9 +528,7 @@ function DirectAdCarousel({
   // ===================================================
 
   const available = useMemo(() => {
-
     return advertisements.filter((item) => {
-
       if (
         item.is_active === false ||
         failedImages.includes(
@@ -589,7 +546,6 @@ function DirectAdCarousel({
       }
 
       if (item.ends_at) {
-
         const endTime =
           new Date(item.ends_at).getTime();
 
@@ -606,7 +562,6 @@ function DirectAdCarousel({
 
       return true;
     });
-
   }, [
     advertisements,
     failedImages,
@@ -660,7 +615,6 @@ function DirectAdCarousel({
   // ===================================================
 
   useEffect(() => {
-
     const update = () => {
       setPageVisible(
         document.visibilityState === "visible"
@@ -680,7 +634,6 @@ function DirectAdCarousel({
         update
       );
     };
-
   }, []);
 
   // ===================================================
@@ -688,7 +641,6 @@ function DirectAdCarousel({
   // ===================================================
 
   useEffect(() => {
-
     const element =
       containerRef.current;
 
@@ -721,7 +673,6 @@ function DirectAdCarousel({
     return () => {
       observer.disconnect();
     };
-
   }, [dismissed, count]);
 
   // ===================================================
@@ -741,19 +692,16 @@ function DirectAdCarousel({
     pageVisible;
 
   useEffect(() => {
-
     if (!shouldRotate) {
       return;
     }
 
     const timer = window.setTimeout(
       () => {
-
         setIndex(
           (previous) =>
             (previous + 1) % count
         );
-
       },
       ROTATION_INTERVAL
     );
@@ -761,7 +709,6 @@ function DirectAdCarousel({
     return () => {
       window.clearTimeout(timer);
     };
-
   }, [
     shouldRotate,
     currentIndex,
@@ -807,8 +754,6 @@ function DirectAdCarousel({
     }
   }
 
-  // Remove the entire advertising container.
-
   if (
     dismissed ||
     !current ||
@@ -817,8 +762,7 @@ function DirectAdCarousel({
     return null;
   }
 
-  // Consistent slide heights prevent the rest of
-  // the page from jumping during transitions.
+  // Consistent slide heights prevent layout shifts.
 
   const carouselStyles = {
     "--bdi-ad-desktop-height":
@@ -850,25 +794,19 @@ function DirectAdCarousel({
       className={className}
       provider="direct"
     >
-
       <div
         ref={containerRef}
         style={carouselStyles}
-
         onMouseEnter={() =>
           setHovered(true)
         }
-
         onMouseLeave={() =>
           setHovered(false)
         }
-
         onFocusCapture={() =>
           setFocused(true)
         }
-
         onBlurCapture={(event) => {
-
           const nextTarget =
             event.relatedTarget;
 
@@ -881,7 +819,6 @@ function DirectAdCarousel({
             setFocused(false);
           }
         }}
-
         className={`
           mx-auto w-full
 
@@ -892,29 +829,20 @@ function DirectAdCarousel({
           }
         `}
       >
-
         {/* ADVERTISEMENT HEADER */}
 
         <div className="mb-2 flex items-center justify-between gap-2">
-
           <span className="text-[10px] font-medium uppercase tracking-wide text-[#66736d]">
-
             Advertisement
-
           </span>
 
           <div className="flex items-center gap-1">
-
-            {/* ROTATION CONTROLS — MULTIPLE ADS ONLY */}
+            {/* ROTATION CONTROLS */}
 
             {multiple && (
-
               <>
-
                 <span className="mr-1 text-[10px] tabular-nums text-[#66736d]">
-
                   {currentIndex + 1}/{count}
-
                 </span>
 
                 <button
@@ -924,9 +852,7 @@ function DirectAdCarousel({
                   title="Previous advertisement"
                   className={controlClass}
                 >
-
                   <ChevronLeft className="h-4 w-4" />
-
                 </button>
 
                 <button
@@ -944,17 +870,11 @@ function DirectAdCarousel({
                   }
                   className={controlClass}
                 >
-
                   {autoPlay ? (
-
                     <Pause className="h-3.5 w-3.5" />
-
                   ) : (
-
                     <Play className="h-3.5 w-3.5" />
-
                   )}
-
                 </button>
 
                 <button
@@ -964,16 +884,12 @@ function DirectAdCarousel({
                   title="Next advertisement"
                   className={controlClass}
                 >
-
                   <ChevronRight className="h-4 w-4" />
-
                 </button>
-
               </>
-
             )}
 
-            {/* CLOSE THE ADVERTISEMENT PLACEMENT */}
+            {/* CLOSE ADVERTISEMENT */}
 
             <button
               type="button"
@@ -982,16 +898,12 @@ function DirectAdCarousel({
               title="Dismiss advertisement"
               className={controlClass}
             >
-
               <X
                 className="h-4 w-4"
                 strokeWidth={1.8}
               />
-
             </button>
-
           </div>
-
         </div>
 
         {/* ADVERTISEMENT SLIDE */}
@@ -1008,42 +920,33 @@ function DirectAdCarousel({
           `}
           aria-live="off"
         >
-
           <div
             key={campaignKey(current)}
-            className={`
-              ${
-                multiple
-                  ? "bdi-ad-slide h-full"
-                  : ""
-              }
-            `}
+            className={
+              multiple
+                ? "bdi-ad-slide h-full"
+                : ""
+            }
           >
-
             <DirectCreative
               advertisement={current}
               format={format}
               rotating={multiple}
               onImageError={() => {
-
                 const failedKey =
                   campaignKey(current);
 
                 setFailedImages((previous) =>
-
                   previous.includes(failedKey)
                     ? previous
                     : [
                         ...previous,
                         failedKey,
                       ]
-
                 );
               }}
             />
-
           </div>
-
         </div>
 
         {/* ADVERTISER CREDIT */}
@@ -1064,16 +967,11 @@ function DirectAdCarousel({
             }
           `}
         >
-
           {current.advertiser_name && (
-
             <>
-
               <span className="line-clamp-1">
-
                 Sponsored by{" "}
                 {current.advertiser_name}
-
               </span>
 
               <ArrowUpRight
@@ -1081,13 +979,9 @@ function DirectAdCarousel({
                 strokeWidth={1.6}
                 aria-hidden="true"
               />
-
             </>
-
           )}
-
         </div>
-
       </div>
 
       {/* CONTROLLED SLIDE ANIMATION */}
@@ -1116,7 +1010,6 @@ function DirectAdCarousel({
           }
         }
       `}</style>
-
     </AdContainer>
   );
 }
@@ -1148,7 +1041,6 @@ function GoogleAdUnit({
   >("loading");
 
   useEffect(() => {
-
     const element =
       adRef.current;
 
@@ -1159,7 +1051,6 @@ function GoogleAdUnit({
     let cancelled = false;
 
     const updateStatus = () => {
-
       const adStatus =
         element.getAttribute(
           "data-ad-status"
@@ -1187,7 +1078,6 @@ function GoogleAdUnit({
     updateStatus();
 
     const requestAd = () => {
-
       if (
         cancelled ||
         requested.current ||
@@ -1203,7 +1093,6 @@ function GoogleAdUnit({
       }
 
       try {
-
         if (
           element.hasAttribute(
             "data-adsbygoogle-status"
@@ -1222,9 +1111,7 @@ function GoogleAdUnit({
         adWindow.adsbygoogle.push({});
 
         requested.current = true;
-
       } catch (error) {
-
         console.error(
           "BDI Google advertisement could not load:",
           error
@@ -1240,11 +1127,9 @@ function GoogleAdUnit({
     if (
       typeof IntersectionObserver !== "undefined"
     ) {
-
       visibilityObserver =
         new IntersectionObserver(
           (entries) => {
-
             if (
               entries.some(
                 (entry) => entry.isIntersecting
@@ -1252,7 +1137,6 @@ function GoogleAdUnit({
             ) {
               requestAd();
             }
-
           },
           {
             rootMargin: "200px",
@@ -1260,21 +1144,17 @@ function GoogleAdUnit({
         );
 
       visibilityObserver.observe(element);
-
     } else {
       requestAd();
     }
 
     return () => {
-
       cancelled = true;
 
       observer.disconnect();
 
       visibilityObserver?.disconnect();
-
     };
-
   }, []);
 
   if (
@@ -1292,11 +1172,8 @@ function GoogleAdUnit({
       className={className}
       provider="adsense"
     >
-
       <div className="mb-2 text-center text-[9px] font-medium uppercase leading-relaxed tracking-wide text-[#66736d]">
-
         Advertisement
-
       </div>
 
       <ins
@@ -1324,7 +1201,6 @@ function GoogleAdUnit({
             : "true"
         }
       />
-
     </AdContainer>
   );
 }
@@ -1343,13 +1219,12 @@ export default function AdSlot({
   desktopOnly = false,
   className = "",
 }: AdSlotProps) {
-
   if (!enabled) {
     return null;
   }
 
-  // Support both earlier single-ad placements
-  // and the new multi-ad carousel.
+  // Supports existing single-ad placements
+  // and multiple advertisements.
 
   const suppliedAdvertisements =
     directAds && directAds.length > 0
@@ -1386,7 +1261,6 @@ export default function AdSlot({
   // ===================================================
 
   if (advertisements.length > 0) {
-
     const selectedFormat =
       advertisements.length === 1
         ? normalizeFormat(

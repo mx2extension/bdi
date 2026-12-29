@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -24,6 +23,7 @@ import {
   Megaphone,
   ChevronRight,
   Loader2,
+  CalendarDays,
 } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/client";
@@ -86,6 +86,11 @@ const navigationGroups = [
         href: "/admin/careers",
         icon: Users,
       },
+      {
+        label: "Events",
+        href: "/admin/events",
+        icon: CalendarDays,
+      },
     ],
   },
   {
@@ -125,11 +130,17 @@ const navigationGroups = [
 // ======================================================
 
 export default function AdminSidebar() {
-  const [isOpen, setIsOpen] = useState(false);
-  const [loggingOut, setLoggingOut] = useState(false);
-  const [logoutError, setLogoutError] = useState("");
+  const [isOpen, setIsOpen] =
+    useState(false);
+
+  const [loggingOut, setLoggingOut] =
+    useState(false);
+
+  const [logoutError, setLogoutError] =
+    useState("");
 
   const pathname = usePathname();
+
   const supabase = createClient();
 
   // ====================================================
@@ -137,10 +148,14 @@ export default function AdminSidebar() {
   // ====================================================
 
   useEffect(() => {
-    document.body.classList.add("bdi-admin-active");
+    document.body.classList.add(
+      "bdi-admin-active"
+    );
 
     return () => {
-      document.body.classList.remove("bdi-admin-active");
+      document.body.classList.remove(
+        "bdi-admin-active"
+      );
     };
   }, []);
 
@@ -164,7 +179,9 @@ export default function AdminSidebar() {
 
     document.body.style.overflow = "hidden";
 
-    function handleKeyDown(event: KeyboardEvent) {
+    function handleKeyDown(
+      event: KeyboardEvent
+    ) {
       if (event.key === "Escape") {
         setIsOpen(false);
       }
@@ -223,7 +240,8 @@ export default function AdminSidebar() {
       );
     })
     .sort(
-      (a, b) => b.href.length - a.href.length
+      (a, b) =>
+        b.href.length - a.href.length
     )[0]?.href;
 
   // ====================================================
@@ -261,10 +279,7 @@ export default function AdminSidebar() {
 
   return (
     <>
-
-      {/* ==============================================
-          FLOATING MOBILE NAVIGATION BUTTON
-          ============================================== */}
+      {/* FLOATING MOBILE NAVIGATION BUTTON */}
 
       <button
         type="button"
@@ -292,9 +307,7 @@ export default function AdminSidebar() {
         )}
       </button>
 
-      {/* ==============================================
-          MOBILE BACKDROP
-          ============================================== */}
+      {/* MOBILE BACKDROP */}
 
       {isOpen && (
         <div
@@ -304,9 +317,7 @@ export default function AdminSidebar() {
         />
       )}
 
-      {/* ==============================================
-          ADMIN SIDEBAR
-          ============================================== */}
+      {/* ADMIN SIDEBAR */}
 
       <aside
         id="bdi-admin-sidebar"
@@ -315,34 +326,28 @@ export default function AdminSidebar() {
           isOpen ? "bdi-sidebar-open" : ""
         }`}
       >
-
-        {/* ============================================
-            SIDEBAR HEADER
-            ============================================ */}
+        {/* SIDEBAR HEADER */}
 
         <div className="shrink-0 border-b border-white/10 px-6 py-6">
-
           <div className="flex items-start justify-between gap-3">
-
             <Link
               href="/admin"
               onClick={() => setIsOpen(false)}
             >
-
               <div className="font-serif text-2xl font-semibold leading-none text-white">
-
-                BDI<span className="text-accent">.</span>
+                BDI
+                <span className="text-accent">
+                  .
+                </span>
 
                 <span className="ml-2 text-base font-normal text-white/70">
                   Admin
                 </span>
-
               </div>
 
               <p className="mt-3 text-[9px] font-medium uppercase tracking-[0.16em] text-white/45">
                 Administration Portal
               </p>
-
             </Link>
 
             <button
@@ -353,35 +358,25 @@ export default function AdminSidebar() {
             >
               <X size={20} />
             </button>
-
           </div>
-
         </div>
 
-        {/* ============================================
-            NAVIGATION
-            ============================================ */}
+        {/* NAVIGATION */}
 
         <nav
           aria-label="Admin navigation"
           className="bdi-sidebar-navigation"
         >
-
           {navigationGroups.map((group) => (
-
             <div
               key={group.title}
               className="mb-5 last:mb-0"
             >
-
               <p className="mb-2 px-3 text-[9px] font-semibold uppercase tracking-[0.12em] text-white/40">
-
                 {group.title}
-
               </p>
 
               <div className="space-y-1">
-
                 {group.items.map((item) => {
                   const Icon = item.icon;
 
@@ -389,7 +384,6 @@ export default function AdminSidebar() {
                     activeHref === item.href;
 
                   return (
-
                     <Link
                       key={item.href}
                       href={item.href}
@@ -415,7 +409,6 @@ export default function AdminSidebar() {
                         }
                       `}
                     >
-
                       <Icon
                         size={17}
                         strokeWidth={1.7}
@@ -423,41 +416,27 @@ export default function AdminSidebar() {
                       />
 
                       <span className="min-w-0 flex-1 leading-snug">
-
                         {item.label}
-
                       </span>
 
                       {isActive && (
-
                         <ChevronRight
                           size={13}
                           className="shrink-0 text-accent"
                         />
-
                       )}
-
                     </Link>
-
                   );
                 })}
-
               </div>
-
             </div>
-
           ))}
-
         </nav>
 
-        {/* ============================================
-            FOOTER ACTIONS
-            ============================================ */}
+        {/* FOOTER ACTIONS */}
 
         <div className="shrink-0 border-t border-white/10 px-3 py-3">
-
           <div className="space-y-1">
-
             <Link
               href="/"
               target="_blank"
@@ -465,7 +444,6 @@ export default function AdminSidebar() {
               onClick={() => setIsOpen(false)}
               className="flex items-center gap-3 px-3 py-3 text-[13px] text-white/65 transition hover:bg-white/5 hover:text-white"
             >
-
               <ExternalLink
                 size={17}
                 strokeWidth={1.7}
@@ -474,7 +452,6 @@ export default function AdminSidebar() {
               <span className="flex-1">
                 View Website
               </span>
-
             </Link>
 
             <button
@@ -483,46 +460,34 @@ export default function AdminSidebar() {
               disabled={loggingOut}
               className="flex w-full items-center gap-3 px-3 py-3 text-left text-[13px] text-white/65 transition hover:bg-white/5 hover:text-red-300 disabled:cursor-not-allowed disabled:opacity-50"
             >
-
               {loggingOut ? (
-
                 <Loader2
                   size={17}
                   className="animate-spin"
                 />
-
               ) : (
-
                 <LogOut
                   size={17}
                   strokeWidth={1.7}
                 />
-
               )}
 
               {loggingOut
                 ? "Logging out..."
                 : "Log Out"}
-
             </button>
-
           </div>
 
           {logoutError && (
-
             <p
               role="alert"
               className="px-3 py-2 text-xs text-red-300"
             >
-
               {logoutError}
-
             </p>
-
           )}
 
           <div className="mt-2 border-t border-white/10 px-3 pt-3">
-
             <p className="text-[10px] font-medium text-white/40">
               Bauchi State Development Initiative
             </p>
@@ -530,22 +495,14 @@ export default function AdminSidebar() {
             <p className="mt-1 text-[9px] text-white/30">
               Building a prosperous Bauchi.
             </p>
-
           </div>
-
         </div>
-
       </aside>
 
-      {/* ==============================================
-          SIDEBAR STYLES
-          ============================================== */}
+      {/* SIDEBAR STYLES */}
 
       <style jsx global>{`
-
-        /* ============================================
-           HIDE IDENTIFIED CHAT WIDGETS IN ADMIN ONLY
-           ============================================ */
+        /* HIDE CHAT WIDGETS IN ADMIN ONLY */
 
         body.bdi-admin-active #ai-chat-box,
         body.bdi-admin-active #ai-chat-widget,
@@ -555,9 +512,7 @@ export default function AdminSidebar() {
           display: none !important;
         }
 
-        /* ============================================
-           FLOATING NAVIGATION BUTTON
-           ============================================ */
+        /* FLOATING NAVIGATION BUTTON */
 
         .bdi-floating-menu {
           position: fixed;
@@ -575,16 +530,16 @@ export default function AdminSidebar() {
           height: 58px;
 
           padding: 0;
-          border: 1px solid rgba(255,255,255,0.2);
+          border: 1px solid rgba(255, 255, 255, 0.2);
           border-radius: 50%;
 
-          background: #092E22;
-          color: #FFFFFF;
+          background: #092e22;
+          color: #ffffff;
 
           cursor: pointer;
 
           box-shadow:
-            0 5px 18px rgba(0,0,0,0.2);
+            0 5px 18px rgba(0, 0, 0, 0.2);
 
           transition:
             background 180ms ease,
@@ -592,7 +547,7 @@ export default function AdminSidebar() {
         }
 
         .bdi-floating-menu:hover {
-          background: #0F4C3A;
+          background: #0f4c3a;
         }
 
         .bdi-floating-menu:active {
@@ -600,26 +555,22 @@ export default function AdminSidebar() {
         }
 
         .bdi-floating-menu:focus-visible {
-          outline: 2px solid #D4AF37;
+          outline: 2px solid #d4af37;
           outline-offset: 4px;
         }
 
-        /* ============================================
-           MOBILE BACKDROP
-           ============================================ */
+        /* MOBILE BACKDROP */
 
         .bdi-sidebar-backdrop {
           position: fixed;
           inset: 0;
           z-index: 10000;
 
-          background: rgba(0,0,0,0.55);
+          background: rgba(0, 0, 0, 0.55);
           backdrop-filter: blur(2px);
         }
 
-        /* ============================================
-           FLOATING MOBILE SIDEBAR
-           ============================================ */
+        /* FLOATING MOBILE SIDEBAR */
 
         .bdi-admin-sidebar {
           position: fixed;
@@ -649,16 +600,16 @@ export default function AdminSidebar() {
 
           flex-shrink: 0;
 
-          background: #092E22;
-          color: #FFFFFF;
+          background: #092e22;
+          color: #ffffff;
 
-          border: 1px solid rgba(255,255,255,0.12);
+          border: 1px solid rgba(255, 255, 255, 0.12);
           border-radius: 14px;
 
           overflow: hidden;
 
           box-shadow:
-            0 12px 40px rgba(0,0,0,0.25);
+            0 12px 40px rgba(0, 0, 0, 0.25);
 
           visibility: hidden;
           opacity: 0;
@@ -677,12 +628,11 @@ export default function AdminSidebar() {
           visibility: visible;
           opacity: 1;
           pointer-events: auto;
+
           transform: translateY(0) scale(1);
         }
 
-        /* ============================================
-           SCROLLABLE NAVIGATION
-           ============================================ */
+        /* SCROLLABLE NAVIGATION */
 
         .bdi-sidebar-navigation {
           flex: 1;
@@ -695,7 +645,7 @@ export default function AdminSidebar() {
 
           scrollbar-width: thin;
           scrollbar-color:
-            rgba(255,255,255,0.15)
+            rgba(255, 255, 255, 0.15)
             transparent;
         }
 
@@ -710,21 +660,18 @@ export default function AdminSidebar() {
           border: none;
           background: transparent;
 
-          color: rgba(255,255,255,0.65);
+          color: rgba(255, 255, 255, 0.65);
           cursor: pointer;
         }
 
         .bdi-sidebar-close:hover {
-          color: #FFFFFF;
-          background: rgba(255,255,255,0.08);
+          color: #ffffff;
+          background: rgba(255, 255, 255, 0.08);
         }
 
-        /* ============================================
-           VERY SMALL MOBILE SCREENS
-           ============================================ */
+        /* VERY SMALL MOBILE SCREENS */
 
         @media (max-width: 360px) {
-
           .bdi-floating-menu {
             right: 12px;
 
@@ -736,15 +683,11 @@ export default function AdminSidebar() {
             right: 10px;
             width: calc(100vw - 20px);
           }
-
         }
 
-        /* ============================================
-           DESKTOP SIDEBAR
-           ============================================ */
+        /* DESKTOP SIDEBAR */
 
         @media (min-width: 768px) {
-
           .bdi-floating-menu,
           .bdi-sidebar-backdrop,
           .bdi-sidebar-close {
@@ -769,7 +712,7 @@ export default function AdminSidebar() {
             border: none;
 
             border-right:
-              1px solid rgba(255,255,255,0.1);
+              1px solid rgba(255, 255, 255, 0.1);
 
             box-shadow: none;
 
@@ -780,33 +723,24 @@ export default function AdminSidebar() {
             transform: none;
             transition: none;
           }
-
         }
 
         @media (min-width: 1024px) {
-
           .bdi-admin-sidebar,
           .bdi-admin-sidebar.bdi-sidebar-open {
             width: 280px;
           }
-
         }
 
-        /* ============================================
-           REDUCED MOTION
-           ============================================ */
+        /* REDUCED MOTION */
 
         @media (prefers-reduced-motion: reduce) {
-
           .bdi-admin-sidebar,
           .bdi-floating-menu {
             transition: none;
           }
-
         }
-
       `}</style>
-
     </>
   );
 }
