@@ -6,6 +6,7 @@ import {
 } from "next/font/google";
 
 import Script from "next/script";
+import { Suspense } from "react";
 
 import "./globals.css";
 
@@ -13,6 +14,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import GlobalScrollConfig from "@/components/GlobalScrollConfig";
 import AiChatBox from "@/components/AiChatBox";
+import DiscoveryPrompts from "@/components/DiscoveryPrompts";
 
 // =========================================================
 // GLOBAL FONT CONFIGURATION
@@ -683,6 +685,14 @@ export default function RootLayout({
         =============================================== */}
 
         <AiChatBox />
+
+        {/* ===============================================
+            CONTEXTUAL NAVIGATION SUGGESTIONS
+        =============================================== */}
+
+        <Suspense fallback={null}>
+          <DiscoveryPrompts />
+        </Suspense>
 
       </body>
 

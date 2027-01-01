@@ -12,168 +12,18 @@ import {
 
 import {
   type BDIEvent,
+  EVENT_CATEGORIES,
+  resolveEventCategory,
+  normalizeEventCategory,
+  getEventColour,
   getMonthRange,
   shiftMonth,
   occursOn,
   todayInBauchi,
 } from "@/lib/events";
 
-// ==========================================
-// EVENT COLOURS
-// ==========================================
-
-const eventColours = {
-  education: {
-    label: "Education & Training",
-    background: "#E3EAF5",
-    foreground: "#23436B",
-    border: "#C4D2E6",
-  },
-
-  sports: {
-    label: "Sports & Recreation",
-    background: "#E0EDE4",
-    foreground: "#17603D",
-    border: "#BED7C6",
-  },
-
-  politics: {
-    label: "Politics & Governance",
-    background: "#F3E1E5",
-    foreground: "#842E3C",
-    border: "#DFC1CA",
-  },
-
-  culture: {
-    label: "Culture & Tourism",
-    background: "#F2E7D5",
-    foreground: "#865421",
-    border: "#DFCCAA",
-  },
-
-  technology: {
-    label: "Technology & Innovation",
-    background: "#EAE4F4",
-    foreground: "#60458A",
-    border: "#D3C6E7",
-  },
-
-  business: {
-    label: "Business & Investment",
-    background: "#DDEDEE",
-    foreground: "#216B70",
-    border: "#BDD8DA",
-  },
-
-  community: {
-    label: "Humanitarian & Community",
-    background: "#F6E4D8",
-    foreground: "#A34924",
-    border: "#E6C9B6",
-  },
-
-  health: {
-    label: "Health & Wellness",
-    background: "#F5DFDF",
-    foreground: "#A13737",
-    border: "#E6BFBF",
-  },
-
-  environment: {
-    label: "Environment & Agriculture",
-    background: "#E8EBDD",
-    foreground: "#596C32",
-    border: "#CDD5B5",
-  },
-
-  entertainment: {
-    label: "Entertainment & Social Events",
-    background: "#F1E3EF",
-    foreground: "#874775",
-    border: "#DEC8DA",
-  },
-
-  other: {
-    label: "Other Events",
-    background: "#E8E8E5",
-    foreground: "#565C60",
-    border: "#CFD2D3",
-  },
-};
-
-// ==========================================
-// CATEGORY COLOUR HELPER
-// ==========================================
-
-export function getEventColour(
-  category?: string | null
-) {
-  const value = (category || "").toLowerCase();
-
-  if (
-    /education|training|academic|workshop|school|seminar/.test(
-      value
-    )
-  ) {
-    return eventColours.education;
-  }
-
-  if (/sport|football|recreation|fitness/.test(value)) {
-    return eventColours.sports;
-  }
-
-  if (
-    /politic|government|governance|civic/.test(value)
-  ) {
-    return eventColours.politics;
-  }
-
-  if (
-    /culture|tourism|heritage|festival|arts/.test(value)
-  ) {
-    return eventColours.culture;
-  }
-
-  if (
-    /technology|innovation|digital|science/.test(value)
-  ) {
-    return eventColours.technology;
-  }
-
-  if (
-    /business|investment|economic|commerce|enterprise|trade/.test(
-      value
-    )
-  ) {
-    return eventColours.business;
-  }
-
-  if (
-    /humanitarian|community|charity|inclusion|disability|women|volunteer/.test(
-      value
-    )
-  ) {
-    return eventColours.community;
-  }
-
-  if (/health|medical|wellness/.test(value)) {
-    return eventColours.health;
-  }
-
-  if (
-    /environment|agriculture|climate|farming/.test(value)
-  ) {
-    return eventColours.environment;
-  }
-
-  if (
-    /entertainment|music|social|concert/.test(value)
-  ) {
-    return eventColours.entertainment;
-  }
-
-  return eventColours.other;
-}
+// Keep the existing named export for the homepage, event lists and other callers.
+export { getEventColour } from "@/lib/events";
 
 // ==========================================
 // EVENT PROMOTION
@@ -595,9 +445,11 @@ export default function EventCalendar({
   events,
   month,
   categories = [],
-  category = "all",
+  category: requestedCategory = "all",
   query = "",
 }: EventCalendarProps) {
+
+  const category = resolveEventCategory(requestedCategory) ?? "all";
 
   const today = todayInBauchi();
 
@@ -628,17 +480,18 @@ export default function EventCalendar({
     ])
   ).sort((a, b) => a - b);
 
-  const categoryOptions = Array.from(
-    new Set([
-      ...categories,
+  const availableCategories = new Set(
+    categories.map(normalizeEventCategory)
+  );
 
-      ...(category !== "all"
-        ? [category]
-        : []),
-    ])
-  )
-    .filter(Boolean)
-    .sort((a, b) => a.localeCompare(b));
+  if (category !== "all") {
+    availableCategories.add(category);
+  }
+
+  const categoryOptions = EVENT_CATEGORIES.filter(
+    (item) =>
+      categories.length === 0 || availableCategories.has(item)
+  ).sort((a, b) => a.localeCompare(b));
 
   const visibleEvents = events.filter(
     (event) =>

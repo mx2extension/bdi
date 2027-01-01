@@ -1,21 +1,159 @@
 export const EVENT_CATEGORIES = [
   "Business & Entrepreneurship",
   "Investment & Trade",
-  "Government & Public Affairs",
+  "Politics & Governance",
   "Education & Training",
   "Technology & Innovation",
   "Humanitarian & Community",
+  "Community & Social",
   "Women & Girls Empowerment",
   "Disability & Inclusion",
   "Health & Wellness",
   "Culture & Tourism",
   "Agriculture",
-  "Sports",
-  "Entertainment",
+  "Sports & Recreation",
+  "Arts & Entertainment",
   "Religious",
   "Conferences & Exhibitions",
   "Other",
 ] as const;
+
+export type EventCategory =
+  (typeof EVENT_CATEGORIES)[number];
+
+// Support the exact legacy names used by earlier versions of BDI.
+const legacyEventCategories = new Map<string, EventCategory>([
+  ["government & public affairs", "Politics & Governance"],
+  ["sports", "Sports & Recreation"],
+  ["entertainment", "Arts & Entertainment"],
+  ["investment & development", "Investment & Trade"],
+  ["conference & exhibition", "Conferences & Exhibitions"],
+]);
+
+export function resolveEventCategory(
+  value?: string | null
+): EventCategory | null {
+  const key = value?.trim().toLowerCase();
+
+  if (!key) return null;
+
+  return (
+    EVENT_CATEGORIES.find(
+      (category) => category.toLowerCase() === key
+    ) ||
+    legacyEventCategories.get(key) ||
+    null
+  );
+}
+
+export function normalizeEventCategory(
+  value?: string | null
+): EventCategory {
+  return resolveEventCategory(value) ?? "Other";
+}
+
+type EventColour = {
+  background: string;
+  foreground: string;
+  border: string;
+};
+
+export const EVENT_CATEGORY_COLOURS = {
+  "Business & Entrepreneurship": {
+    background: "#DDEDEE",
+    foreground: "#216B70",
+    border: "#BDD8DA",
+  },
+  "Investment & Trade": {
+    background: "#F4E9C9",
+    foreground: "#735311",
+    border: "#DFC981",
+  },
+  "Politics & Governance": {
+    background: "#F3E1E5",
+    foreground: "#842E3C",
+    border: "#DFC1CA",
+  },
+  "Education & Training": {
+    background: "#E3EAF5",
+    foreground: "#23436B",
+    border: "#C4D2E6",
+  },
+  "Technology & Innovation": {
+    background: "#EAE4F4",
+    foreground: "#60458A",
+    border: "#D3C6E7",
+  },
+  "Humanitarian & Community": {
+    background: "#F6E4D8",
+    foreground: "#A34924",
+    border: "#E6C9B6",
+  },
+  "Community & Social": {
+    background: "#E1EAF1",
+    foreground: "#365A70",
+    border: "#C2D3E0",
+  },
+  "Women & Girls Empowerment": {
+    background: "#F5DFE9",
+    foreground: "#8C3157",
+    border: "#E2BFD0",
+  },
+  "Disability & Inclusion": {
+    background: "#E4E8F8",
+    foreground: "#3D4F99",
+    border: "#C5CEEB",
+  },
+  "Health & Wellness": {
+    background: "#F5DFDF",
+    foreground: "#A13737",
+    border: "#E6BFBF",
+  },
+  "Culture & Tourism": {
+    background: "#F2E7D5",
+    foreground: "#865421",
+    border: "#DFCCAA",
+  },
+  "Agriculture": {
+    background: "#E8EBDD",
+    foreground: "#596C32",
+    border: "#CDD5B5",
+  },
+  "Sports & Recreation": {
+    background: "#E0EDE4",
+    foreground: "#17603D",
+    border: "#BED7C6",
+  },
+  "Arts & Entertainment": {
+    background: "#F1E3EF",
+    foreground: "#874775",
+    border: "#DEC8DA",
+  },
+  "Religious": {
+    background: "#E9E4DC",
+    foreground: "#685643",
+    border: "#D3C8B9",
+  },
+  "Conferences & Exhibitions": {
+    background: "#DAEFF0",
+    foreground: "#235C6B",
+    border: "#B8D7D9",
+  },
+  "Other": {
+    background: "#E8E8E5",
+    foreground: "#565C60",
+    border: "#CFD2D3",
+  },
+} satisfies Record<EventCategory, EventColour>;
+
+export function getEventColour(category?: string | null) {
+  const label = normalizeEventCategory(category);
+
+  return {
+    label,
+    ...EVENT_CATEGORY_COLOURS[label],
+  };
+}
 
 export const EVENT_LOCATIONS = [
   "Alkaleri",
@@ -41,6 +179,26 @@ export const EVENT_LOCATIONS = [
   "Online",
   "Other",
 ] as const;
+
+// Shared admission options — matches the Supabase constraint.
+export const EVENT_ADMISSIONS = [
+  "Free",
+  "Paid",
+  "Registration required",
+  "Admission to be announced",
+  "By invitation only",
+] as const;
+
+export type EventAdmission =
+  (typeof EVENT_ADMISSIONS)[number];
+
+// Registration may be free or involve a fee.
+export function allowsAdmissionFee(admission: string) {
+  return (
+    admission === "Paid" ||
+    admission === "Registration required"
+  );
+}
 
 export type ReviewStatus =
   | "pending"

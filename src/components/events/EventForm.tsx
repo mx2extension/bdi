@@ -16,6 +16,8 @@ import {
 import {
   EVENT_CATEGORIES,
   EVENT_LOCATIONS,
+  EVENT_ADMISSIONS,
+  allowsAdmissionFee,
   type EventInput,
   type EventContact,
   emptyEvent,
@@ -120,11 +122,14 @@ export default function EventForm({
       return;
     }
 
+    const registrationUrl =
+      form.registration_url?.trim() || null;
+
     if (
-      form.registration_url &&
-      !safeEventUrl(form.registration_url)
+      registrationUrl &&
+      !safeEventUrl(registrationUrl)
     ) {
-      setError("Invalid registration website.");
+      setError("Please enter a valid registration, ticket or event website URL.");
       return;
     }
 
@@ -163,14 +168,14 @@ export default function EventForm({
           end_time: form.end_time || null,
 
           fee:
-            form.admission === "Paid"
+            allowsAdmissionFee(form.admission)
               ? form.fee?.trim() || null
               : null,
 
           image_url: form.image_url?.trim() || null,
 
           registration_url:
-            form.registration_url?.trim() || null,
+            safeEventUrl(registrationUrl),
 
           accessibility:
             form.accessibility?.trim() || null,
@@ -379,14 +384,19 @@ export default function EventForm({
             }
             className={inputClass}
           >
-            <option>Free</option>
-            <option>Paid</option>
-            <option>Registration required</option>
+            {EVENT_ADMISSIONS.map((admission) => (
+              <option key={admission} value={admission}>
+                {admission}
+              </option>
+            ))}
           </select>
         </Field>
 
-        {form.admission === "Paid" && (
-          <Field label="Ticket price or attendance fee">
+        {allowsAdmissionFee(form.admission) && (
+          <Field
+            label="Ticket price or attendance fee (if applicable)"
+            hint="Leave empty if the price has not been announced."
+          >
             <input
               value={form.fee || ""}
               onChange={(e) =>
@@ -398,9 +408,21 @@ export default function EventForm({
           </Field>
         )}
 
+        {form.admission === "Admission to be announced" && (
+          <p className="text-sm leading-relaxed text-gray-600">
+            Admission arrangements have not yet been confirmed.
+          </p>
+        )}
+
+        {form.admission === "By invitation only" && (
+          <p className="text-sm leading-relaxed text-gray-600">
+            Attendance is restricted to invited guests.
+          </p>
+        )}
+
         <Field
-          label="Registration or event website (optional)"
-          hint="The website visitors should visit to register or learn more."
+          label="Registration, ticket or event website (optional)"
+          hint="Provide the official link where visitors can register, apply, buy tickets or find more information. Leave empty if no link is available."
         >
           <input
             type="url"
@@ -408,7 +430,7 @@ export default function EventForm({
             onChange={(e) =>
               update("registration_url", e.target.value)
             }
-            placeholder="https://..."
+            placeholder="https://example.com/event-registration"
             className={inputClass}
           />
         </Field>

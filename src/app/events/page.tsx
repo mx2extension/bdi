@@ -22,6 +22,9 @@ import EventsLayout from "@/components/events/EventsLayout";
 
 import {
   type BDIEvent,
+  EVENT_CATEGORIES,
+  resolveEventCategory,
+  normalizeEventCategory,
   todayInBauchi,
 } from "@/lib/events";
 
@@ -182,7 +185,7 @@ function EventListCard({
               color: colour.foreground,
             }}
           >
-            {event.category || "Event"}
+            {colour.label}
           </span>
 
           {promotion && (
@@ -279,7 +282,7 @@ export default async function EventsPage({
   );
 
   const selectedCategory =
-    readParam(params.category).slice(0, 100) ||
+    resolveEventCategory(readParam(params.category).slice(0, 100)) ??
     "all";
 
   const query = readParam(params.q)
@@ -291,14 +294,74 @@ export default async function EventsPage({
   const upcomingStart =
     last >= today ? last : today;
 
-  const [
-    eventsRes,
-    categoriesRes,
-    upcomingRes,
-  ] = await Promise.all([
+  // Use one matching rule for the monthly calendar and future events.
+  function matchesEventFilters(event: BDIEvent) {
+    const matchesCategory =
+      selectedCategory === "all" ||
+      normalizeEventCategory(event.category) === selectedCategory;
 
+    const searchableText = [
+      event.title,
+      event.description,
+      event.organizer,
+      event.category,
+      normalizeEventCategory(event.category),
+      event.venue,
+      event.location,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+
+    return (
+      matchesCategory &&
+      (!query || searchableText.includes(query.toLowerCase()))
+    );
+  }
+
+  // Fetch the next six matching events, rather than filtering
+  // only the first six database results.
+  async function fetchUpcomingEvents() {
+    const buildQuery = () =>
+      supabase
+        .from("events")
+        .select("*")
+        .eq("review_status", "approved")
+        .eq("event_status", "scheduled")
+        .gt("start_date", upcomingStart)
+        .order("start_date", { ascending: true })
+        .order("id", { ascending: true });
+
+    if (selectedCategory === "all" && !query) {
+      return await buildQuery().limit(6);
+    }
+
+    const matching: BDIEvent[] = [];
+    const batchSize = 100;
+    let offset = 0;
+
+    while (matching.length < 6) {
+      const result = await buildQuery().range(
+        offset,
+        offset + batchSize - 1
+      );
+
+      if (result.error) {
+        return { data: null, error: result.error };
+      }
+
+      const rows = (result.data || []) as BDIEvent[];
+      matching.push(...rows.filter(matchesEventFilters));
+
+      if (rows.length < batchSize) break;
+      offset += batchSize;
+    }
+
+    return { data: matching.slice(0, 6), error: null };
+  }
+
+  const [eventsRes, upcomingRes] = await Promise.all([
     // Events overlapping the selected month.
-
     supabase
       .from("events")
       .select("*")
@@ -310,104 +373,17 @@ export default async function EventsPage({
         ascending: true,
       }),
 
-    // Categories containing published events.
-
-    supabase
-      .from("events")
-      .select("category")
-      .eq("review_status", "approved")
-      .eq("event_status", "scheduled"),
-
-    // Events taking place after this month.
-
-    supabase
-      .from("events")
-      .select("*")
-      .eq("review_status", "approved")
-      .eq("event_status", "scheduled")
-      .gt("start_date", upcomingStart)
-      .order("start_date", {
-        ascending: true,
-      })
-      .limit(6),
-
+    fetchUpcomingEvents(),
   ]);
 
-  const allEvents = (
-    eventsRes.data || []
-  ) as BDIEvent[];
+  const allEvents = (eventsRes.data || []) as BDIEvent[];
 
-  const categories = Array.from(
-    new Set(
-      (categoriesRes.data || [])
-        .map((item) =>
-          String(item.category || "").trim()
-        )
-        .filter(Boolean)
-    )
-  ).sort((a, b) => a.localeCompare(b));
+  // Every filter uses the same categories as the public and admin forms.
+  const categories = [...EVENT_CATEGORIES];
 
-  // Apply filters to the selected month.
+  const events = allEvents.filter(matchesEventFilters);
 
-  const events = allEvents.filter((event) => {
-
-    const matchesCategory =
-      selectedCategory === "all" ||
-      (event.category || "").toLowerCase() ===
-        selectedCategory.toLowerCase();
-
-    const searchableText = [
-      event.title,
-      event.description,
-      event.organizer,
-      event.category,
-      event.venue,
-      event.location,
-    ]
-      .filter(Boolean)
-      .join(" ")
-      .toLowerCase();
-
-    const matchesQuery =
-      !query ||
-      searchableText.includes(
-        query.toLowerCase()
-      );
-
-    return (
-      matchesCategory &&
-      matchesQuery
-    );
-
-  });
-
-  const upcomingEvents = (
-    (upcomingRes.data || []) as BDIEvent[]
-  ).filter((event) => {
-
-    const matchesCategory =
-      selectedCategory === "all" ||
-      (event.category || "").toLowerCase() ===
-        selectedCategory.toLowerCase();
-
-    const matchesQuery =
-      !query ||
-      [
-        event.title,
-        event.description,
-        event.category,
-        event.organizer,
-        event.venue,
-        event.location,
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase()
-        .includes(query.toLowerCase());
-
-    return matchesCategory && matchesQuery;
-
-  });
+  const upcomingEvents = (upcomingRes.data || []) as BDIEvent[];
 
   return (
 

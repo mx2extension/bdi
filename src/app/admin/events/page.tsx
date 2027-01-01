@@ -5,6 +5,13 @@ import type { FormEvent } from "react";
 import Link from "next/link";
 
 import { createClient } from "@/lib/supabase/client";
+import {
+  EVENT_ADMISSIONS,
+  EVENT_CATEGORIES,
+  resolveEventCategory,
+  allowsAdmissionFee,
+  type EventAdmission,
+} from "@/lib/events";
 
 import {
   Plus,
@@ -36,7 +43,7 @@ type EventStatus = "scheduled" | "postponed" | "cancelled";
 
 type Promotion = "standard" | "featured" | "sponsored";
 
-type Admission = "Free" | "Paid" | "Registration required";
+type Admission = EventAdmission;
 
 interface EventRecord {
   id: string;
@@ -119,22 +126,6 @@ const emptyForm: EventForm = {
   promotion_starts_on: "",
   promotion_ends_on: "",
 };
-
-const categories = [
-  "Business & Entrepreneurship",
-  "Investment & Development",
-  "Technology & Innovation",
-  "Education & Training",
-  "Humanitarian & Community",
-  "Health & Wellness",
-  "Culture & Tourism",
-  "Arts & Entertainment",
-  "Sports & Recreation",
-  "Politics & Governance",
-  "Religious",
-  "Conference & Exhibition",
-  "Other",
-];
 
 const inputClass = `
   w-full rounded-md border border-gray-300/70
@@ -301,15 +292,15 @@ export default function AdminEventsPage() {
       title: event.title || "",
       description: event.description || "",
       organizer: event.organizer || "",
-      category: event.category || "",
+      category: resolveEventCategory(event.category) || event.category || "",
       location: event.location || "",
       venue: event.venue || "",
       start_date: event.start_date || "",
       end_date: event.end_date || "",
       start_time: event.start_time || "",
       end_time: event.end_time || "",
-      admission: event.admission || "Free",
-      fee: event.fee || "",
+      admission: event.admission || "Admission to be announced",
+      fee: String(event.fee ?? ""),
       registration_url: event.registration_url || "",
       image_url: event.image_url || "",
       accessibility: event.accessibility || "",
@@ -363,6 +354,10 @@ export default function AdminEventsPage() {
       form.description.trim().length > 20000
     ) {
       return "Event description must contain between 10 and 20,000 characters.";
+    }
+
+    if (!resolveEventCategory(form.category)) {
+      return "Please select a standard event category.";
     }
 
     if (!form.start_date) {
@@ -440,12 +435,12 @@ export default function AdminEventsPage() {
       title: form.title.trim(),
       description: form.description.trim(),
       organizer: nullable(form.organizer),
-      category: nullable(form.category),
+      category: resolveEventCategory(form.category),
       location: nullable(form.location),
-      venue: nullable(form.venue),
+      venue: nullable(form.venue) || "Venue to be confirmed",
 
       start_date: form.start_date,
-      end_date: form.end_date || null,
+      end_date: form.end_date || form.start_date,
 
       start_time: form.start_time || null,
       end_time: form.end_time || null,
@@ -453,9 +448,9 @@ export default function AdminEventsPage() {
       admission: form.admission,
 
       fee:
-        form.admission === "Free"
-          ? null
-          : nullable(form.fee),
+        allowsAdmissionFee(form.admission)
+          ? nullable(form.fee)
+          : null,
 
       registration_url:
         safeUrl(form.registration_url),
@@ -1171,27 +1166,32 @@ export default function AdminEventsPage() {
 
                   <div>
                     <label className={labelClass}>
-                      Category
+                      Category *
                     </label>
 
-                    <input
-                      list="event-categories"
+                    <select
+                      required
                       value={form.category}
                       onChange={(e) =>
                         updateField("category", e.target.value)
                       }
                       className={inputClass}
-                      placeholder="Select or enter a category"
-                    />
+                    >
+                      <option value="">Select category</option>
 
-                    <datalist id="event-categories">
-                      {categories.map((category) => (
-                        <option
-                          key={category}
-                          value={category}
-                        />
+                      {form.category &&
+                        !resolveEventCategory(form.category) && (
+                          <option value={form.category} disabled>
+                            {form.category} (choose a standard category)
+                          </option>
+                        )}
+
+                      {EVENT_CATEGORIES.map((category) => (
+                        <option key={category} value={category}>
+                          {category}
+                        </option>
                       ))}
-                    </datalist>
+                    </select>
 
                   </div>
 
@@ -1243,7 +1243,7 @@ export default function AdminEventsPage() {
                         updateField("venue", e.target.value)
                       }
                       className={inputClass}
-                      placeholder="Event centre, conference hall, etc."
+                      placeholder="Event centre or venue to be confirmed"
                     />
                   </div>
 
@@ -1354,18 +1354,18 @@ export default function AdminEventsPage() {
                       }
                       className={inputClass}
                     >
-                      <option value="Free">Free</option>
-                      <option value="Paid">Paid</option>
-                      <option value="Registration required">
-                        Registration required
-                      </option>
+                      {EVENT_ADMISSIONS.map((admission) => (
+                        <option key={admission} value={admission}>
+                          {admission}
+                        </option>
+                      ))}
                     </select>
                   </div>
 
-                  {form.admission !== "Free" && (
+                  {allowsAdmissionFee(form.admission) && (
                     <div>
                       <label className={labelClass}>
-                        Admission fee
+                        Admission fee (if applicable)
                       </label>
 
                       <input
@@ -1381,9 +1381,22 @@ export default function AdminEventsPage() {
 
                 </div>
 
+                {form.admission === "Admission to be announced" && (
+                  <p className="text-sm leading-relaxed text-gray-600">
+                    Admission details have not been confirmed. You can update
+                    the admission type and fee when the organiser announces them.
+                  </p>
+                )}
+
+                {form.admission === "By invitation only" && (
+                  <p className="text-sm leading-relaxed text-gray-600">
+                    Attendance is restricted to invited guests.
+                  </p>
+                )}
+
                 <div>
                   <label className={labelClass}>
-                    Registration or ticket URL
+                    Registration or ticket URL (optional)
                   </label>
 
                   <input
