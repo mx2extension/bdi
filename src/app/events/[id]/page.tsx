@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { createHash } from "node:crypto";
 import { cache, type ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -45,6 +46,27 @@ function safeHttpUrl(value?: string | null) {
   } catch {
     return null;
   }
+}
+
+// A stable version changes when the event preview changes, not on every visit.
+function getShareUrl(eventUrl: string, event: BDIEvent) {
+  const previewVersion = createHash("sha256")
+    .update(JSON.stringify([
+      event.title,
+      event.description,
+      event.image_url,
+      event.start_date,
+      event.end_date,
+      event.venue,
+      event.location,
+      event.event_status,
+    ]))
+    .digest("hex")
+    .slice(0, 12);
+
+  const url = new URL(eventUrl);
+  url.searchParams.set("v", previewVersion);
+  return url.toString();
 }
 
 function formatDate(value: string) {
@@ -240,6 +262,7 @@ export default async function EventDetailsPage({ params }: PageProps) {
   const image = safeHttpUrl(event.image_url);
   const registrationUrl = safeHttpUrl(event.registration_url);
   const eventUrl = `${getSiteUrl()}/events/${event.id}`;
+  const shareUrl = getShareUrl(eventUrl, event);
   const dateRange = formatDateRange(event.start_date, event.end_date);
   const venue = event.venue || "Venue to be announced";
   const startTime = formatTime(event.start_time);
@@ -386,16 +409,46 @@ export default async function EventDetailsPage({ params }: PageProps) {
           <div className="mt-6">
             <EventShareActions
               title={event.title}
-              url={eventUrl}
+              url={shareUrl}
               date={dateRange}
               venue={venue}
             />
           </div>
         </header>
 
-        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
-          {/* Admission and event information appear first on mobile. */}
-          <aside className="min-w-0 border border-[#D7CBB7] bg-[#F7F0E5] p-5 sm:p-6 lg:col-start-2 lg:row-start-1">
+        <div className={`grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px] ${image ? "lg:grid-rows-[auto_1fr]" : ""}`}>
+          {/* Display the flyer prominently before the information on mobile. */}
+          {image && (
+            <figure className="min-w-0 border border-[#D7CBB7] bg-[#F7F0E5] p-3 sm:p-5 lg:col-start-1 lg:row-start-1">
+              <a
+                href={image}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="View full event flyer"
+                className="block"
+              >
+                <img
+                  src={image}
+                  alt={`${event.title} event flyer`}
+                  loading="eager"
+                  decoding="async"
+                  className="mx-auto block h-auto max-h-[550px] w-auto max-w-full object-contain"
+                />
+              </a>
+              <figcaption className="mt-3 text-center text-xs text-gray-500">
+                <a
+                  href={image}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-primary hover:underline"
+                >
+                  View full event flyer
+                </a>
+              </figcaption>
+            </figure>
+          )}
+
+          <aside className={`min-w-0 border border-[#D7CBB7] bg-[#F7F0E5] p-5 sm:p-6 lg:col-start-2 lg:row-start-1 ${image ? "lg:row-span-2" : ""}`}>
             <h2 className="mb-5 font-serif text-xl font-semibold text-primary-dark">
               Event information
             </h2>
@@ -471,22 +524,7 @@ export default async function EventDetailsPage({ params }: PageProps) {
             </p>
           </aside>
 
-          <article className="min-w-0 lg:col-start-1 lg:row-start-1">
-            {image && (
-              <figure className="mb-8 border border-[#D7CBB7] bg-[#F7F0E5] p-3 sm:p-5">
-                <a href={image} target="_blank" rel="noopener noreferrer" aria-label="View full event flyer">
-                  <img
-                    src={image}
-                    alt={`${event.title} event flyer`}
-                    className="mx-auto max-h-[550px] w-full object-contain"
-                  />
-                </a>
-                <figcaption className="mt-3 text-center text-xs text-gray-500">
-                  Event promotional image
-                </figcaption>
-              </figure>
-            )}
-
+          <article className={`min-w-0 lg:col-start-1 ${image ? "lg:row-start-2" : "lg:row-start-1"}`}>
             <section>
               <h2 className="mb-4 border-b border-gray-200 pb-3 font-serif text-2xl font-semibold text-primary-dark">
                 About this event
